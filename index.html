@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Des sites qu’on n’oublie pas</title>
-<meta name="claude:search" content="Un site vitrine en forme de galerie d’art. En faisant défiler, on marche dans une galerie blanche jusqu’à deux œuvres vivantes, puis jusqu’au mur des tarifs et au formulaire.">
+<meta name="claude:search" content="Un site vitrine en forme de galerie d’art. En faisant défiler, on marche dans une galerie jusqu’à deux œuvres vivantes, puis jusqu’au mur des tarifs et au formulaire.">
 <meta name="description" content="Je crée des sites internet sur mesure, avec une idée pour vous et pour personne d’autre. Site vitrine 900 €, site sur mesure 1 800 €.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#F4F3EF">
+<meta name="theme-color" content="#E4DDD1">
 <meta name="robots" content="noindex"><!-- à retirer le jour de la mise en ligne -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,27 +37,36 @@
 
       <!-- Œuvre 01 : remplacer video/oeuvre-01.mp4 pour changer le film -->
       <section class="couche" id="oeuvres" aria-label="Œuvre 1, M&amp;C">
-        <div class="prise"><video class="toile" src="video/oeuvre-01.mp4" poster="img/oeuvre-01.webp" autoplay muted loop playsinline preload="auto" aria-label="Film d’ouverture du site M&amp;C"></video></div>
+        <div class="bord"><div class="bord"><div class="bord">
+          <div class="noir"></div>
+          <div class="cadre"><video class="toile" src="video/oeuvre-01.mp4" poster="img/oeuvre-01.webp" autoplay muted loop playsinline preload="auto" aria-label="Film d’ouverture du site M&amp;C"></video></div>
+         <div class="mur">
         <div class="cartel"><div class="papier">
           <h2>M&amp;C</h2>
           <p class="quoi">Coiffure et ongles</p>
           <p class="texte">On entre dans le salon du bout du doigt, puis on réserve.</p>
           <p class="actions"><a href="https://mc-coiffure-maquette.netlify.app/" target="_blank" rel="noopener">Visiter son site</a><button type="button" class="son" aria-pressed="false">Activer le son</button></p>
-        </div></div>
+        </div></div></div>
+        </div></div></div>
       </section>
 
       <!-- Œuvre 02 : remplacer video/oeuvre-02.mp4 pour changer le film -->
       <section class="couche bois" id="oeuvre2" aria-label="Œuvre 2, La Planche Festive">
-        <div class="prise"><video class="toile" src="video/oeuvre-02.mp4" poster="img/oeuvre-02.webp" muted loop playsinline preload="metadata" aria-label="Film d’ouverture du site La Planche Festive"></video></div>
+        <div class="bord"><div class="bord"><div class="bord">
+          <div class="noir"></div>
+          <div class="cadre"><video class="toile" src="video/oeuvre-02.mp4" poster="img/oeuvre-02.webp" autoplay muted loop playsinline preload="metadata" aria-label="Film d’ouverture du site La Planche Festive"></video></div>
+         <div class="mur">
         <div class="cartel"><div class="papier">
           <h2>La Planche Festive</h2>
           <p class="quoi">Planches apéritives</p>
           <p class="texte">On compose sa planche, on paie, elle est prête à l’heure.</p>
           <p class="actions"><span>Site bientôt en ligne</span><button type="button" class="son" aria-pressed="false">Activer le son</button></p>
-        </div></div>
+        </div></div></div>
+        </div></div></div>
       </section>
 
       <section class="couche tarifs" id="tarifs" aria-label="Tarifs">
+        <div class="bord"><div class="bord"><div class="bord"><div class="mur">
         <div class="lueur" aria-hidden="true"></div>
         <div class="offres">
           <article>
@@ -76,6 +85,7 @@
           </article>
           <p class="note">Un seul paiement, et le site est à vous. Le nom de domaine et l’hébergement sont à votre nom et se règlent à part. Boutique en ligne ou visite 3D&nbsp;: sur devis.</p>
         </div>
+        </div></div></div></div>
       </section>
 
       <p class="invite" id="invite">Faites défiler pour entrer</p>
@@ -102,6 +112,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
 <script src="camera.js"></script>
+<script src="decor.js"></script>
 <script src="paquets.js"></script>
 <script src="app.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

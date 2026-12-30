@@ -4,20 +4,20 @@
 /* ---------- À REMPLIR AVANT LA MISE EN LIGNE ---------- */
 const CONTACT = { mail: '', whatsapp: '' };          // whatsapp : format international sans le +, ex. 33612345678
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger); gsap.config({ force3D: true });
 ScrollTrigger.config({ ignoreMobileResize: true });
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mix = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => Math.min(b, Math.max(a, v));
 
-const salle = $('#salle'), toile = $('#film'), pinceau = toile.getContext('2d', { alpha: false });
-const accueil = $('#accueil'), tarifs = $('#tarifs'), barre = $('.barre'), invite = $('#invite');
-const oeuvres = [$('#oeuvres'), $('#oeuvre2')].map((el, k) => ({ k, el, prise: el.querySelector('.prise'), video: el.querySelector('video'), cartel: el.querySelector('.cartel'), papier: el.querySelector('.papier'), son: el.querySelector('.son') }));
+const salle = $('#salle'), toile = $('#film'), decor = window.DECOR(toile), pinceau = decor ? null : toile.getContext('2d', { alpha: false });
+const accueil = $('#accueil'), tarifs = $('#tarifs'), barre = $('.barre'), invite = $('#invite'), bordsTarifs = [...$$('#tarifs .bord')], murTarifs = $('#tarifs .mur');
+const oeuvres = [$('#oeuvres'), $('#oeuvre2')].map((el, k) => ({ k, el, bords: [...el.querySelectorAll('.bord')], noir: el.querySelector('.noir'), cadre: el.querySelector('.cadre'), mur: el.querySelector('.mur'), video: el.querySelector('video'), cartel: el.querySelector('.cartel'), papier: el.querySelector('.papier'), son: el.querySelector('.son') }));
 
 /* ce que le défilement anime */
-const etat = { image: 0, voir0: 0, large0: 0, cartel0: 0, voir1: 0, large1: 0, cartel1: 0, mur: 0 };
-let C, W, H, iw, ih, ox, oy, F, tel, images = [], derniere = '', tl, enSalle = true;
+const etat = { image: 0, nuit: 0, pierre: 0, large0: 0, cartel0: 0, large1: 0, cartel1: 0, mur: 0 };
+let C, W, H, iw, ih, ox, oy, F, tel, images = [], derniere = '', avant = 0, L = 0, Lmax = 0, tl, enSalle = true;
 
 /* ---------- images de la marche : quelques-unes d'abord, puis toutes les autres ---------- */
 function charger(dossier, total) {
@@ -27,17 +27,17 @@ function charger(dossier, total) {
   const suivante = () => {
     if (lot !== images || n >= ordre.length) return;
     const i = ordre[n++], im = new Image();
-    im.onload = () => { lot[i] = im; if (Math.abs(i - etat.image) < 17) { derniere = ''; dessiner(); } suivante(); };
+    im.onload = async () => { try { await im.decode(); } catch {} if (lot !== images) return; lot[i] = im; if (Math.abs(i - etat.image) < 17) { derniere = ''; dessiner(); } suivante(); };
     im.onerror = suivante;
     if (window.IMAGE) window.IMAGE(dossier, i).then(u => { im.src = u; }, suivante); else im.src = `${dossier}/${String(i).padStart(3, '0')}.webp`;
   };
   for (let k = 0; k < 6; k++) suivante();
 }
-function proche(i) { for (let d = 0; d < images.length; d++) { if (images[i - d]) return i - d; if (images[i + d]) return i + d; } return -1; }
+const autour = (i, pas) => { while (i >= 0 && i < images.length && !images[i]) i += pas; return images[i] ? i : -1; };
 
 /* ---------- perspective ---------- */
 const ecranX = (c, x, y) => ox + iw / 2 + (x - c[0]) * F / (y - c[1]);
-const ecranY = (c, z, y) => oy + ih / 2 - (z - c[2]) * F / (y - c[1]);
+const ecranY = (c, z, y) => H / 2 - L - (z - c[2]) * F / (y - c[1]);
 /* bords des murs qui passent devant l'œuvre k : [bord gauche visible, bord droit visible] */
 function visible(c, k) {
   let g = -1e4, d = 1e5; const pres = C.ym - 4, loin = C.ym;
@@ -47,103 +47,103 @@ function visible(c, k) {
   if (c[1] > .4) for (const y of [pres, loin]) { if (murs[0] !== null) g = Math.max(g, X(murs[0], y)); if (murs[1] !== null) d = Math.min(d, X(murs[1], y)); }
   return [g, d];
 }
-/* une couche de texte dessinée pour l'image « ref » reste collée au mur (distance y) quand la caméra bouge */
-function coller(el, c, ref, y) {
-  const a = ref[1], k = (y - a) / (y - c[1]);
-  if (y - c[1] < .3) { el.style.visibility = 'hidden'; return false; }
-  const x = (ref[0] - c[0]) * F / (y - c[1]), v = (c[2] - ref[2]) * F / (y - c[1]);
-  el.style.visibility = 'visible'; el.style.transformOrigin = `${ox + iw / 2}px ${oy + ih / 2}px`;
-  el.style.transform = `translate3d(${x}px,${v}px,0) scale(${k})`;
-  return x;
+/* un texte écrit pour la vue « ref » reste collé à son mur (à la distance y) quand la caméra bouge : translate3d + scale, rien d'autre */
+function poser(el, c, ref, y, l) {
+  const x = (ref[0] - c[0]) * F / (y - c[1]), v = (c[2] - ref[2]) * F / (y - c[1]) + l - L;
+  el.style.transformOrigin = `${W / 2}px ${H / 2 - l}px`; el.style.transform = `translate3d(${x}px,${v}px,0) scale(${(y - ref[1]) / (y - c[1])})`;
+}
+/* un mur passe devant : trois calques qui glissent cachent le bord, sans jamais découper à chaque image */
+function cacher([a, b, d], g, dr) {
+  g = Math.max(0, Math.min(W, g)); const r = Math.max(0, Math.min(W, W - dr));
+  a.style.transform = `translate3d(${g}px,0,0)`; b.style.transform = `translate3d(${-g - r}px,0,0)`; d.style.transform = `translate3d(${r}px,0,0)`;
 }
 
 function mesurer() {
   W = salle.clientWidth; H = salle.clientHeight;
   const ecran = Math.min(devicePixelRatio || 1, 2, Math.max(1, 1900 / W)); toile.width = W * ecran; toile.height = H * ecran;
   iw = Math.max(W, H * C.ratio); ih = iw / C.ratio; ox = (W - iw) / 2; oy = (H - ih) / 2; F = C.f * iw;
+  Lmax = tel ? 0 : borne(C.cam[C.n[0] - 1][2] * F / (C.ym - C.cam[C.n[0] - 1][1]) - H * .34, 0, ih * .115);
   for (const o of oeuvres) {                      // place finale du film, une fois agrandi
     const papier = tel ? o.papier.offsetHeight : 0, c = C.cam[o.k ? C.n[0] + C.n[1] - 1 : C.n[0] - 1];
-    const h = H - papier, w = Math.min(tel ? h / .92 * 9 / 16 : h * 9 / 16, tel ? W : W * .5), centre = ecranX(c, C.cadres[o.k][0], C.ym);
-    const lv = Math.max(w, h * 9 / 16), hv = lv * 16 / 9;       // le film garde toujours ses proportions 9:16
-    o.fin = { w, h, lv, hv, x: tel ? (W - w) / 2 : borne(centre - w / 2, 0, W * .56 - w), y: 0 };
-    o.video.style.width = lv + 'px'; o.video.style.height = hv + 'px';
+    const h = H - papier, w = tel ? Math.min(h / .92 * 9 / 16, W) : Math.min(h * 9 / 16, W * .5), hv = w * 16 / 9;   // toujours 9:16
+    o.fin = { w, x: tel ? (W - w) / 2 : borne(ecranX(c, C.cadres[o.k][0], C.ym) - w / 2, 0, W * .56 - w), y: (h - hv) / 2 };
+    o.cadre.style.width = w + 'px'; o.cadre.style.height = hv + 'px';
   }
   derniere = ''; dessiner();
 }
 
+const barreSafari = $('meta[name=theme-color]'); let teinte = '';
+const lisse = t => t * t * (3 - 2 * t);
+const LIN = [228, 221, 209], CHARBON = [35, 31, 27], PIERRE = [234, 228, 217];
 function dessiner() {
   if (!C) return;
-  const pos = borne(etat.image, 0, C.cam.length - 1), i = Math.round(pos), j = proche(i);
-  if (j < 0) return;
-  /* caméra exacte, même entre deux images : l'image la plus proche est recalée sur le mur que l'on regarde */
-  const bas = Math.floor(pos), haut = Math.min(bas + 1, C.cam.length - 1), c = C.cam[bas].map((v, n) => mix(v, C.cam[haut][n], pos - bas));
-  const plan = c[1] < -2.5 ? C.mur : C.ym, cle = pos + '/' + j;
-  const recale = n => { const a = C.cam[n], d = plan - c[1]; return { s: (plan - a[1]) / d, x: (a[0] - c[0]) * F / d, y: (c[2] - a[2]) * F / d }; };
-  const R = recale(j), versEcran = x => ox + iw / 2 + (x - ox - iw / 2) * R.s + R.x;
+  const pos = borne(etat.image, 0, C.cam.length - 1), bas = Math.floor(pos), haut = Math.min(bas + 1, C.cam.length - 1), c = C.cam[bas].map((v, n) => mix(v, C.cam[haut][n], pos - bas)), nuit = etat.nuit;
+  L = Lmax * lisse(borne(pos / (C.n[0] - 1), 0, 1));                 // l'œil descend un peu : le sol prend 16 % de l'écran
+  let a = autour(bas, -1), b = autour(haut, 1); if (a < 0) a = b; if (b < 0) b = a; if (a < 0) return;
+  const cle = [pos, nuit, a, b].join();
   if (cle !== derniere) {
-    const e = toile.width / W; pinceau.imageSmoothingQuality = 'high';
-    const poser = n => { const t = recale(n); pinceau.drawImage(images[n], (ox + iw / 2 * (1 - t.s) + t.x) * e, (oy + ih / 2 * (1 - t.s) + t.y) * e, iw * t.s * e, ih * t.s * e); };
-    const voisine = pos > j ? j + 1 : j - 1;
-    if (pos !== j && images[voisine]) poser(voisine);   // comble le bord découvert
-    poser(j); derniere = cle;
-    for (let d = 1; d < 9; d++) images[j + d]?.decode?.().catch(() => {});
+    const t = b > a ? (pos - a) / (b - a) : 0, avance = pos >= avant ? 1 : -1; avant = pos;
+    if (decor) {
+      decor.peindre({ A: images[a], B: images[b], ca: C.cam[a], cb: C.cam[b], cam: c, part: t, nuit, f: C.f, haut: C.haut, hor: C.hor, leve: L, W, H, F });
+      const s = images[(avance > 0 ? b : a) + avance]; if (s) decor.preparer(s);          // la suivante est prête avant qu'on en ait besoin
+    } else {
+      const n = t < .5 ? a : b, r = C.cam[n], d = (c[1] < -2.5 ? C.mur : C.ym) - c[1], s = (d + c[1] - r[1]) / d, e = toile.width / W;
+      pinceau.drawImage(images[n], (W / 2 - iw / 2 * s + (r[0] - c[0]) * F / d) * e, (H / 2 - L - iw / C.haut * C.hor * s + (c[2] - r[2]) * F / d) * e, iw * s * e, iw / C.haut * s * e);
+      pinceau.fillStyle = `rgba(35,31,27,${nuit * .45})`; pinceau.fillRect(0, 0, toile.width, toile.height);
+    }
+    const fond = `rgb(${LIN.map((v, n) => Math.round(mix(mix(v, PIERRE[n], etat.pierre), CHARBON[n], nuit)))})`;
+    if (fond !== teinte) { document.documentElement.style.backgroundColor = document.body.style.backgroundColor = fond; barreSafari.content = fond; teinte = fond; }
+    derniere = cle;
   }
-  coller(accueil, c, C.cam[0], C.mur); barre.style.setProperty('--voile', tel && accueil.style.visibility === 'visible' ? borne(pos / 14, 0, 1) : 0);
+  const surMur = c[1] < C.mur - .3; accueil.style.visibility = surMur ? 'visible' : 'hidden'; if (surMur) poser(accueil, c, C.cam[0], C.mur, 0);
+  barre.style.setProperty('--voile', tel ? (surMur ? borne(pos / 9, 0, 1) : borne(etat.large0 * 2 - .4, 0, 1)) : 0);
   const f1 = C.n[0], f2 = f1 + C.n[1];
   oeuvres.forEach((o, k) => {
-    const ref = C.cam[k ? f2 - 1 : f1 - 1], la = C.la, ha = C.ha, [cx, cz] = C.cadres[k];
-    const x0 = ecranX(c, cx - la / 2, C.ym), y0 = ecranY(c, cz + ha / 2, C.ym), w0 = la * F / (C.ym - c[1]), h0 = ha * F / (C.ym - c[1]);
-    const la_ = x0 + w0 > 0 && x0 < W, ici = la_ && (k === 0 || i >= f1), v = etat['voir' + k], g = etat['large' + k], q = etat['cartel' + k];
+    const la = C.la, [cx, cz] = C.cadres[k], q = etat['cartel' + k], g = etat['large' + k], ref = C.cam[k ? f2 - 1 : f1 - 1];
+    const x0 = ecranX(c, cx - la / 2, C.ym), y0 = ecranY(c, cz + C.ha / 2, C.ym), w0 = la * F / (C.ym - c[1]);
+    const [bg, bd] = g > .002 ? [0, W] : visible(c, k), ici = (k ? pos > f1 - 1 : pos < f2 - 1) && bg < W && bd > 0 && bd > bg && x0 < W && x0 + w0 > -W;
     o.el.style.visibility = ici ? 'visible' : 'hidden';
-    if (!ici) { if (!o.video.paused) o.video.pause(); if (!o.video.muted) couper(o); return; }
+    if (!ici) { if (!o.video.paused) o.video.pause(); if (!o.video.muted) couper(o); o.mur.style.visibility = ''; return; }
     if (o.video.paused) o.video.play().catch(() => {});
-    const [bg, bd] = visible(C.cam[j], k).map(versEcran), libre = g > .02;
-    o.el.style.clipPath = libre ? 'none' : `inset(0 ${Math.max(0, W - bd)}px 0 ${Math.max(0, bg)}px)`;
-    const x = mix(x0, o.fin.x, g), y = mix(y0, o.fin.y, g), w = mix(w0, o.fin.w, g), h = mix(h0, o.fin.h, g);
-    if (tel) o.prise.style.background = `rgba(26,20,15,${(g * .86).toFixed(3)})`;       // la salle s'éteint, comme au cinéma
-    const { lv, hv } = o.fin, e = Math.max(w / lv, h / hv), mx = Math.max(0, lv - w / e) / 2, my = Math.max(0, hv - h / e) / 2 + (1 - v) * h / e / 2;
-    o.video.style.transform = `translate3d(${x + (w - lv * e) / 2}px,${y + (h - hv * e) / 2}px,0) scale(${e})`;
-    o.video.style.clipPath = `inset(${my}px ${mx}px)`;
-    o.video.style.visibility = v > .002 ? '' : 'hidden';
-    const dx = (ref[0] - c[0]) * F / (C.ym - c[1]);
-    o.cartel.style.visibility = q > .002 ? '' : 'hidden';
-    if (tel) o.cartel.style.transform = `translate3d(0,${(1 - q) * 101}%,0)`;
-    else { o.cartel.style.transform = `translate3d(${dx + (1 - q) * 70}px,-50%,0)`; o.cartel.style.clipPath = `inset(-10% ${(1 - q) * 100}% -10% 0)`; }
+    cacher(o.bords, bg, bd);
+    o.cadre.style.transform = `translate3d(${mix(x0, o.fin.x, g)}px,${mix(y0, o.fin.y, tel ? lisse(borne((g - .15) / .85, 0, 1)) : g)}px,0) scale(${mix(w0, o.fin.w, g) / o.fin.w})`;
+    o.noir.style.opacity = tel ? lisse(borne(g / .4, 0, 1)) : 0;                                                // sur téléphone le mur devient uni autour du film : lin chez Cécile, charbon chez Max
+    o.mur.style.visibility = q > .002 ? '' : 'hidden';
+    if (!tel) poser(o.mur, c, ref, C.ym, Lmax);
+    o.papier.style.transform = tel ? `translate3d(0,${(1 - q) * 101}%,0)` : `translate3d(${(q - 1) * 102}%,0,0)`;
   });
-  const fin = C.cam[C.cam.length - 1];
-  if (i > f2) {
-    const dx = coller(tarifs, c, fin, C.ym), g = versEcran(visible(C.cam[j], 2)[0]);
-    tarifs.style.clipPath = `inset(0 -200vw 0 ${Math.max(0, g - dx)}px)`;
-  } else tarifs.style.visibility = 'hidden';
-  invite.style.opacity = borne(1 - etat.image / 6, 0, 1);
-  /* menu blanc seulement quand du bois ou un film passe derrière lui */
-  const [boisG, boisD] = i > f1 ? visible(C.cam[j], 1).map(versEcran) : [1e5, 0], film = tel && enSalle && Math.max(etat.large0, etat.large1) > .55;
-  const surBois = x => enSalle && boisG < x && boisD > x;
-  barre.style.setProperty('--nuit', film ? 1 : 0); barre.classList.toggle('clair-g', film || surBois(120)); barre.classList.toggle('clair-d', film || surBois(tel ? W / 2 : W - 190));
+  if (pos > f2 - 1) { tarifs.style.visibility = 'visible'; cacher(bordsTarifs, visible(c, 2)[0], W); poser(murTarifs, c, C.cam[C.cam.length - 1], C.ym, Lmax); } else tarifs.style.visibility = 'hidden';
+  invite.style.opacity = borne(1 - pos / 4, 0, 1);
+  /* menu clair quand le bois, un film ou la pénombre passe derrière lui */
+  const [boisG, boisD] = pos > f1 ? [ecranX(c, 8.1, C.ym - 4), ecranX(c, 19.1, C.ym - 4)] : [1e5, 0], film = tel && enSalle && etat.large1 > .4;
+  const sombre = x => enSalle && (film || nuit > .5 || (boisG < x && boisD > x));
+  barre.style.setProperty('--nuit', film ? 1 : 0); barre.classList.toggle('clair-g', sombre(120)); barre.classList.toggle('clair-d', sombre(tel ? W / 2 : W - 190));
 }
+toile.addEventListener('webglcontextlost', e => e.preventDefault());
+toile.addEventListener('webglcontextrestored', () => { decor.monter(); derniere = ''; dessiner(); });
 
 /* ---------- le parcours ---------- */
-const DUREE = { marche: 3, oeuvre: 1.9, glisse: 1.35, tarifs: 1.1 };
+const DUREE = { marche: 3, oeuvre: 1.9, glisse: 1.8, tarifs: 1.1 };
 function parcours() {
   tl?.scrollTrigger?.kill(); tl?.kill();
-  const [a, b, c] = C.n; Object.assign(etat, { image: 0, voir0: 0, large0: 0, cartel0: 0, voir1: 0, large1: 0, cartel1: 0 });
-  tl = gsap.timeline({ defaults: { ease: 'none' }, onUpdate: dessiner, scrollTrigger: { trigger: '#visite', start: 'top top', end: 'bottom bottom', scrub: calme ? true : .35, onToggle: s => { enSalle = s.isActive; } } });
+  const [a, b, c] = C.n; Object.assign(etat, { image: 0, nuit: 0, pierre: 0, large0: 0, cartel0: 0, large1: 0, cartel1: 0 });
+  tl = gsap.timeline({ defaults: { ease: 'none' }, onUpdate: dessiner, scrollTrigger: { trigger: '#visite', start: 'top top', end: 'bottom bottom', scrub: calme ? true : .8, onToggle: s => { enSalle = s.isActive; barre.classList.toggle('dehors', !s.isActive && s.progress > .5); dessiner(); } } });
   const oeuvre = (k, t) => {
-    tl.to(etat, { ['voir' + k]: 1, duration: .45, ease: 'power2.inOut' }, t - .4)
-      .to(etat, { ['large' + k]: 1, duration: .6, ease: 'power2.inOut' }, t)
-      .to(etat, { ['cartel' + k]: 1, duration: .45, ease: 'power2.out' }, t + (tel ? .25 : .4))
-      .to(etat, { ['cartel' + k]: 0, duration: tel ? .3 : .01, ease: 'power2.in' }, t + (tel ? 1.45 : 3))
-      .to(etat, { ['large' + k]: 0, duration: .5, ease: 'power2.inOut' }, t + 1.4);
+    tl.to(etat, { ['large' + k]: 1, duration: .6, ease: 'power1.out' }, t)
+      .to(etat, { ['cartel' + k]: 1, duration: .45, ease: 'power1.out' }, t + (tel ? .25 : .4))
+      .to(etat, { ['cartel' + k]: 0, duration: tel ? .3 : .01, ease: 'none' }, t + (tel ? 1.45 : 3))
+      .to(etat, { ['large' + k]: 0, duration: .5, ease: 'power1.out' }, t + 1.4);
   };
+  const nuit = (v, t) => tl.to(etat, { nuit: v, duration: DUREE.glisse * (v ? .5 : .42) }, t + DUREE.glisse * (v ? .5 : .16));   // vers Max : seconde moitié de la marche ; vers les tarifs : plus tôt, pour lire les prix en arrivant
   let t = 0; tl.addLabel('accueil', 0);
   tl.to(etat, { image: a - 1, duration: DUREE.marche }, t); t += DUREE.marche; tl.addLabel('oeuvres', t + .95); oeuvre(0, t); t += DUREE.oeuvre;
-  tl.to(etat, { image: a + b - 1, duration: DUREE.glisse }, t); t += DUREE.glisse; oeuvre(1, t); t += DUREE.oeuvre;
-  tl.to(etat, { image: a + b + c - 1, duration: DUREE.glisse }, t); t += DUREE.glisse; tl.addLabel('tarifs', t + .25);
+  tl.to(etat, { image: a + b - 1, duration: DUREE.glisse }, t); nuit(1, t); t += DUREE.glisse; tl.set(etat, { pierre: 1 }, t); oeuvre(1, t); t += DUREE.oeuvre;
+  tl.to(etat, { image: a + b + c - 1, duration: DUREE.glisse }, t); nuit(0, t); t += DUREE.glisse; tl.addLabel('tarifs', t + .25);
   tl.to(etat, { mur: 1, duration: DUREE.tarifs }, t);
 }
 
 /* ---------- défilement doux ---------- */
-const lenis = calme || !window.Lenis ? null : new Lenis({ lerp: .09, wheelMultiplier: .9, syncTouch: false });
+const lenis = calme || !window.Lenis ? null : new Lenis({ lerp: .12, wheelMultiplier: .9, syncTouch: false });
 if (lenis) { lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
 function aller(nom) {
   let y = 0;
@@ -176,7 +176,7 @@ const format = matchMedia('(max-aspect-ratio: 85/100)');
 function installer() {
   tel = format.matches; const f = tel ? 'tel' : 'ordi';
   C = window.CAMERAS[f];
-  etat.image = 0; charger('marche-' + f, C.cam.length); oeuvres.forEach(o => o.cartel.removeAttribute('style')); tarifs.removeAttribute('style'); oeuvres.forEach(o => o.prise.removeAttribute('style'));
+  etat.image = 0; charger('marche-' + f, C.cam.length); oeuvres.forEach(o => [o.cartel, o.papier, o.mur].forEach(e => e.removeAttribute('style'))); derniere = '';
   parcours(); mesurer(); ScrollTrigger.refresh();
 }
 let largeur = innerWidth;
