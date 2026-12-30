@@ -9,14 +9,17 @@ window.DECOR = (toile, objets) => {
   const N = BOITES.length;
   const VS = 'attribute vec2 p;varying vec2 e;void main(){e=p;gl_Position=vec4(p,0.,1.);}';
   const FS = `precision highp float;varying vec2 e;
-uniform sampler2D ia,ib;uniform vec3 ca,cb,cam;uniform vec2 demi;uniform float f,haut,hor,leve,part;uniform vec3 b0[${N}],b1[${N}];
+uniform sampler2D ia,ib;uniform vec3 ca,cb,cam;uniform vec2 demi;uniform float f,haut,hor,leve,cote,part;uniform vec3 lum;uniform vec2 spot;uniform vec3 b0[${N}],b1[${N}];
 float touche(vec3 o,vec3 d){float t=d.z<-1e-4?min(-o.z/d.z,60.):60.;vec3 i=1./(d+vec3(1e-6,0.,1e-6));
   for(int k=0;k<${N};k++){vec3 u=(b0[k]-o)*i,v=(b1[k]-o)*i,m=min(u,v),M=max(u,v);float a=max(m.x,max(m.y,m.z)),z=min(M.x,min(M.y,M.z));if(a<z&&a>.01&&a<t)t=a;}return t;}
 vec3 lire(sampler2D s,vec3 c,vec3 P,out float ok){vec3 q=P-c;vec2 u=vec2(.5+q.x/q.y*f,hor-q.z/q.y*f*haut);
   vec2 g=step(vec2(0.),u)*step(u,vec2(1.));ok=g.x*g.y*step(.05,q.y)*step(q.y,touche(c,vec3(q.x/q.y,1.,q.z/q.y))+.04+.012*q.y);return texture2D(s,clamp(u,.0005,.9995)).rgb;}
-void main(){vec3 d=vec3(e.x*demi.x,1.,e.y*demi.y-leve),P=cam+d*touche(cam,d);float va,vb;vec3 A=lire(ia,ca,P,va),B=lire(ib,cb,P,vb);
+void main(){vec3 d=vec3(e.x*demi.x-cote,1.,e.y*demi.y-leve),P=cam+d*touche(cam,d);float va,vb;vec3 A=lire(ia,ca,P,va),B=lire(ib,cb,P,vb);
   float wa=(1.-part)*va+1e-4*(1.-part),wb=part*vb+1e-4*part;vec3 c=(A*wa+B*wb)/(wa+wb);
   float mur=step(.012,P.z),pied=P.y>4.?abs(8.985-P.y):9.;c*=1.-(1.-mur)*(.22*exp(-pied/.08)+.10*exp(-pied/.4));   // ombre de contact au pied des murs
+  /* chaque salle a sa lumière : elle baisse quand on la quitte, monte quand on y entre ; un halo chaud chez Max, clair chez Cécile */
+  float z=.22+max(0.,4.95-P.y)*.35;c*=mix(mix(lum.x,lum.y,smoothstep(8.1-z,8.1+z,P.x)),lum.z,smoothstep(19.1-z,19.1+z,P.x));
+  vec3 r=P-vec3(2.2,9.,1.8),q=P-vec3(13.6,9.,1.8);c*=(1.+spot.x*vec3(.12,.12,.13)*exp(-dot(r,r)/6.))*(1.+spot.y*vec3(.45,.31,.14)*exp(-dot(q,q)/3.4));
   c=mix(c,.88+.085*(1.-exp((.88-c)/.085)),step(.88,c))*mix(vec3(1.),vec3(1.,.985,.95),smoothstep(.8,.96,c));   // jamais de blanc pur
   gl_FragColor=vec4(c,1.);}`;
   let U, cache;
@@ -26,7 +29,7 @@ void main(){vec3 d=vec3(e.x*demi.x,1.,e.y*demi.y-leve),P=cam+d*touche(cam,d);flo
     gl.linkProgram(pr); gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const p = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    U = n => gl.getUniformLocation(pr, n); const u = {}; for (const n of ['ia', 'ib', 'ca', 'cb', 'cam', 'demi', 'f', 'haut', 'hor', 'leve', 'part', 'b0', 'b1']) u[n] = U(n);
+    U = n => gl.getUniformLocation(pr, n); const u = {}; for (const n of ['ia', 'ib', 'ca', 'cb', 'cam', 'demi', 'f', 'haut', 'hor', 'leve', 'cote', 'lum', 'spot', 'part', 'b0', 'b1']) u[n] = U(n);
     gl.uniform3fv(U('b0'), BOITES.flatMap(b => b.slice(0, 3))); gl.uniform3fv(U('b1'), BOITES.flatMap(b => b.slice(3)));
     gl.uniform1i(u.ia, 0); gl.uniform1i(u.ib, 1); U = u; cache = new Map();
   };
@@ -40,11 +43,11 @@ void main(){vec3 d=vec3(e.x*demi.x,1.,e.y*demi.y-leve),P=cam+d*touche(cam,d);flo
   };
   return {
     monter, placer: o => { BOITES.splice(-o.length, o.length, ...o); gl.uniform3fv(U.b0, BOITES.flatMap(b => b.slice(0, 3))); gl.uniform3fv(U.b1, BOITES.flatMap(b => b.slice(3))); }, preparer: im => texture(im),
-    peindre({ A, B, ca, cb, cam, part, f, haut, hor, leve, W, H, F }) {
+    peindre({ A, B, ca, cb, cam, part, f, haut, hor, leve, cote, lum, spot, W, H, F }) {
       const a = texture(A), b = texture(B); gl.viewport(0, 0, toile.width, toile.height);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b);
       gl.uniform3fv(U.ca, ca); gl.uniform3fv(U.cb, cb); gl.uniform3fv(U.cam, cam); gl.uniform2f(U.demi, W / 2 / F, H / 2 / F);
-      gl.uniform1f(U.f, f); gl.uniform1f(U.haut, haut); gl.uniform1f(U.hor, hor); gl.uniform1f(U.leve, leve / F); gl.uniform1f(U.part, part); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.uniform1f(U.f, f); gl.uniform1f(U.haut, haut); gl.uniform1f(U.hor, hor); gl.uniform1f(U.leve, leve / F); gl.uniform1f(U.cote, cote / F); gl.uniform3fv(U.lum, lum); gl.uniform2fv(U.spot, spot); gl.uniform1f(U.part, part); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
   };
 };
