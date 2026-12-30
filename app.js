@@ -17,7 +17,7 @@ const oeuvres = [$('#oeuvres'), $('#oeuvre2')].map((el, k) => ({ k, el, bords: [
 
 /* ce que le défilement anime */
 const etat = { image: 0, nuit: 0, pierre: 0, large0: 0, cartel0: 0, large1: 0, cartel1: 0, mur: 0 };
-let C, W, H, iw, ih, ox, oy, F, tel, images = [], derniere = '', avant = 0, L = 0, Lmax = 0, tl, enSalle = true;
+let C, W, H, iw, ih, ox, oy, F, tel, images = [], derniere = '', avant = 0, L = 0, Lmax = 0, marque = 0, tl, enSalle = true;
 
 /* ---------- images de la marche : quelques-unes d'abord, puis toutes les autres ---------- */
 function charger(dossier, total) {
@@ -49,6 +49,7 @@ function visible(c, k) {
 }
 /* un texte écrit pour la vue « ref » reste collé à son mur (à la distance y) quand la caméra bouge : translate3d + scale, rien d'autre */
 function poser(el, c, ref, y, l) {
+  if (c[0] === ref[0] && c[1] === ref[1] && c[2] === ref[2] && l === L) { el.style.transform = 'none'; return; }      // à l'arrêt : du texte ordinaire, dessiné d'un bloc
   const x = (ref[0] - c[0]) * F / (y - c[1]), v = (c[2] - ref[2]) * F / (y - c[1]) + l - L;
   el.style.transformOrigin = `${W / 2}px ${H / 2 - l}px`; el.style.transform = `translate3d(${x}px,${v}px,0) scale(${(y - ref[1]) / (y - c[1])})`;
 }
@@ -63,10 +64,12 @@ function mesurer() {
   const ecran = Math.min(devicePixelRatio || 1, 2, Math.max(1, 1900 / W)); toile.width = W * ecran; toile.height = H * ecran;
   iw = Math.max(W, H * C.ratio); ih = iw / C.ratio; ox = (W - iw) / 2; oy = (H - ih) / 2; F = C.f * iw;
   Lmax = tel ? 0 : borne(C.cam[C.n[0] - 1][2] * F / (C.ym - C.cam[C.n[0] - 1][1]) - H * .34, 0, ih * .115);
+  marque = tel ? 0 : $('.barre p').getBoundingClientRect().right + 24;      // le film agrandi laisse respirer le texte du menu
   for (const o of oeuvres) {                      // place finale du film, une fois agrandi
     const papier = tel ? o.papier.offsetHeight : 0, c = C.cam[o.k ? C.n[0] + C.n[1] - 1 : C.n[0] - 1];
+    const place = (milieu, bois, w) => borne(milieu - w / 2, Math.max(0, Math.min(marque, milieu - bois / 2)), Math.max(0, W * .56 - w));   // sans jamais découvrir le cadre en bois
     const h = H - papier, w = tel ? Math.min(h / .92 * 9 / 16, W) : Math.min(h * 9 / 16, W * .5), hv = w * 16 / 9;   // toujours 9:16
-    o.fin = { w, x: tel ? (W - w) / 2 : borne(ecranX(c, C.cadres[o.k][0], C.ym) - w / 2, 0, W * .56 - w), y: (h - hv) / 2 };
+    o.fin = { w, x: tel ? (W - w) / 2 : place(ecranX(c, C.cadres[o.k][0], C.ym), C.la * 1.17 * F / (C.ym - c[1]), w), y: (h - hv) / 2 };
     o.cadre.style.width = w + 'px'; o.cadre.style.height = hv + 'px';
   }
   derniere = ''; dessiner();
@@ -117,6 +120,7 @@ function dessiner() {
   /* menu clair quand le bois, un film ou la pénombre passe derrière lui */
   const [boisG, boisD] = pos > f1 ? [ecranX(c, 8.1, C.ym - 4), ecranX(c, 19.1, C.ym - 4)] : [1e5, 0], film = tel && enSalle && etat.large1 > .4;
   const sombre = x => enSalle && (film || nuit > .5 || (boisG < x && boisD > x));
+  barre.classList.toggle('masque', !tel && enSalle && oeuvres.some((o, k) => etat['large' + k] > .3 && o.fin.x < marque - 16));      // fenêtre étroite : le texte de gauche s'efface devant le film
   barre.style.setProperty('--nuit', film ? 1 : 0); barre.classList.toggle('clair-g', sombre(120)); barre.classList.toggle('clair-d', sombre(tel ? W / 2 : W - 190));
 }
 toile.addEventListener('webglcontextlost', e => e.preventDefault());
@@ -184,8 +188,8 @@ addEventListener('resize', () => { if (C && (innerWidth !== largeur || !tel)) { 
 format.addEventListener('change', installer);
 installer();
 {
-  if (!calme) gsap.from('#accueil .l i', { yPercent: 140, duration: 1.5, ease: 'power4.out', stagger: .13, delay: .15 });
+  if (!calme) gsap.from('#accueil .l i', { yPercent: 140, duration: 1.5, ease: 'power4.out', stagger: .13, delay: .15, clearProps: 'all' });
   document.fonts?.ready.then(() => { mesurer(); ScrollTrigger.refresh(); });
-  gsap.from('.contact .l i', { yPercent: 140, duration: 1.3, ease: 'power4.out', stagger: .12, scrollTrigger: { trigger: '.contact', start: 'top 65%' } });
+  gsap.from('.contact .l i', { yPercent: 140, duration: 1.3, ease: 'power4.out', stagger: .12, clearProps: 'all', scrollTrigger: { trigger: '.contact', start: 'top 65%' } });
 }
 }
