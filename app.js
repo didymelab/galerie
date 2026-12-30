@@ -11,13 +11,13 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mix = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => Math.min(b, Math.max(a, v));
 
-const salle = $('#salle'), toile = $('#film'), decor = window.DECOR(toile), pinceau = decor ? null : toile.getContext('2d', { alpha: false });
-const accueil = $('#accueil'), tarifs = $('#tarifs'), barre = $('.barre'), invite = $('#invite'), bordsTarifs = [...$$('#tarifs .bord')], murTarifs = $('#tarifs .mur');
+const salle = $('#salle'), toile = $('#film'), OBJETS = { ordi: [[3.4, -.6, .37, 5.7, -.08, .46], [22.84, 6.65, 0, 27.16, 7.37, .87]], tel: [[-.6, 1.2, .37, 1.7, 1.72, .46], [90, 90, 0, 91, 91, 1]] }, decor = window.DECOR(toile, OBJETS.ordi), pinceau = decor ? null : toile.getContext('2d', { alpha: false });
+const nuitEl = $('.nuit'), nuitDedans = $('.nuit > div'), nuitImg = $('.nuit img'), rai = $('.faisceau'), tarifs = $('#tarifs'), barre = $('.barre'), liens = [...$$('.barre a')], offres = [...$$('.offre')], bordsTarifs = [...$$('#tarifs .bord')], murTarifs = $('#tarifs .mur');
 const oeuvres = [$('#oeuvres'), $('#oeuvre2')].map((el, k) => ({ k, el, bords: [...el.querySelectorAll('.bord')], noir: el.querySelector('.noir'), cadre: el.querySelector('.cadre'), mur: el.querySelector('.mur'), video: el.querySelector('video'), cartel: el.querySelector('.cartel'), papier: el.querySelector('.papier'), son: el.querySelector('.son') }));
 
 /* ce que le défilement anime */
-const etat = { image: 0, nuit: 0, pierre: 0, large0: 0, cartel0: 0, large1: 0, cartel1: 0, mur: 0 };
-let C, W, H, iw, ih, ox, oy, F, tel, images = [], derniere = '', avant = 0, L = 0, Lmax = 0, marque = 0, tl, enSalle = true;
+const etat = { reveil: 0, image: 0, nuit: 0, pierre: 0, large0: 0, cartel0: 0, large1: 0, cartel1: 0, mur: 0 };
+let C, W, H, iw, ih, ox, oy, F, tel, images = [], derniere = '', avant = 0, L = 0, Lmax = 0, tl, enSalle = true;
 
 /* ---------- images de la marche : quelques-unes d'abord, puis toutes les autres ---------- */
 function charger(dossier, total) {
@@ -42,9 +42,8 @@ const ecranY = (c, z, y) => H / 2 - L - (z - c[2]) * F / (y - c[1]);
 function visible(c, k) {
   let g = -1e4, d = 1e5; const pres = C.ym - 4, loin = C.ym;
   const X = (x, y) => y > c[1] + .05 ? ecranX(c, x, y) : null;
-  if (k === 0 && c[1] < .4) for (const y of [0, .42]) { const a = X(.55, y), b = X(3.85, y); if (a !== null) { g = Math.max(g, a); d = Math.min(d, b); } }
   const murs = [[null, 7.88], [8.32, 18.88], [19.32, null]][k];
-  if (c[1] > .4) for (const y of [pres, loin]) { if (murs[0] !== null) g = Math.max(g, X(murs[0], y)); if (murs[1] !== null) d = Math.min(d, X(murs[1], y)); }
+  for (const y of [pres, loin]) { if (murs[0] !== null) g = Math.max(g, X(murs[0], y)); if (murs[1] !== null) d = Math.min(d, X(murs[1], y)); }
   return [g, d];
 }
 /* un texte écrit pour la vue « ref » reste collé à son mur (à la distance y) quand la caméra bouge : translate3d + scale, rien d'autre */
@@ -64,74 +63,77 @@ function mesurer() {
   const ecran = Math.min(devicePixelRatio || 1, 2, Math.max(1, 1900 / W)); toile.width = W * ecran; toile.height = H * ecran;
   iw = Math.max(W, H * C.ratio); ih = iw / C.ratio; ox = (W - iw) / 2; oy = (H - ih) / 2; F = C.f * iw;
   Lmax = tel ? 0 : borne(C.cam[C.n[0] - 1][2] * F / (C.ym - C.cam[C.n[0] - 1][1]) - H * .34, 0, ih * .115);
-  marque = tel ? 0 : $('.barre p').getBoundingClientRect().right + 24;      // le film agrandi laisse respirer le texte du menu
+  Object.assign(nuitImg.style, { left: ox + 'px', width: iw + 'px', height: iw / C.haut + 'px', top: H / 2 - iw / C.haut * C.hor + 'px' });      // la pénombre, posée exactement sur la vue de départ
+  const fin = C.cam[C.cam.length - 1]; offres.forEach((o, n) => {                       // les deux offres, écrites sur les dalles de pierre
+    const [px, pz, pl, ph] = (tel ? [[24.98, 2.62, 2.15, 1.12], [24.98, 1.26, 2.15, 1.12]] : [[23.38, 2.12, 2.75, 1.75], [26.62, 2.12, 2.75, 1.75]])[n], e = F / (C.ym - fin[1]);
+    const h = Lmax; Object.assign(o.style, { left: ecranX(fin, px - pl / 2, C.ym) + 'px', top: H / 2 - h - (pz + ph / 2 - fin[2]) * e + 'px', width: pl * e + 'px', height: ph * e + 'px' });
+  });
   for (const o of oeuvres) {                      // place finale du film, une fois agrandi
     const papier = tel ? o.papier.offsetHeight : 0, c = C.cam[o.k ? C.n[0] + C.n[1] - 1 : C.n[0] - 1];
-    const place = (milieu, bois, w) => borne(milieu - w / 2, Math.max(0, Math.min(marque, milieu - bois / 2)), Math.max(0, W * .56 - w));   // sans jamais découvrir le cadre en bois
+    const place = (milieu, bois, w) => borne(milieu - w / 2, Math.max(0, milieu - bois / 2), Math.max(0, W * .56 - w));   // sans jamais découvrir le cadre en bois
     const h = H - papier, w = tel ? Math.min(h / .92 * 9 / 16, W) : Math.min(h * 9 / 16, W * .5), hv = w * 16 / 9;   // toujours 9:16
-    o.fin = { w, x: tel ? (W - w) / 2 : place(ecranX(c, C.cadres[o.k][0], C.ym), C.la * 1.17 * F / (C.ym - c[1]), w), y: (h - hv) / 2 };
+    o.fin = { w, x: tel ? (W - w) / 2 : place(ecranX(c, C.cadres[o.k][0], C.ym), C.la * 1.41 * F / (C.ym - c[1]), w), y: (h - hv) / 2 };
     o.cadre.style.width = w + 'px'; o.cadre.style.height = hv + 'px';
   }
   derniere = ''; dessiner();
 }
 
+const PENTE = 21; let salleEnCours = -1;
 const barreSafari = $('meta[name=theme-color]'); let teinte = '';
 const lisse = t => t * t * (3 - 2 * t);
-const LIN = [228, 221, 209], CHARBON = [35, 31, 27], PIERRE = [234, 228, 217];
+const PENOMBRE = [64, 54, 47], LIN = [228, 221, 209], CHARBON = [35, 31, 27], PIERRE = [234, 228, 217];
 function dessiner() {
   if (!C) return;
   const pos = borne(etat.image, 0, C.cam.length - 1), bas = Math.floor(pos), haut = Math.min(bas + 1, C.cam.length - 1), c = C.cam[bas].map((v, n) => mix(v, C.cam[haut][n], pos - bas)), nuit = etat.nuit;
   L = Lmax * lisse(borne(pos / (C.n[0] - 1), 0, 1));                 // l'œil descend un peu : le sol prend 16 % de l'écran
   let a = autour(bas, -1), b = autour(haut, 1); if (a < 0) a = b; if (b < 0) b = a; if (a < 0) return;
-  const cle = [pos, nuit, a, b].join();
+  const cle = [pos, nuit, a, b, etat.reveil].join();
   if (cle !== derniere) {
     const t = b > a ? (pos - a) / (b - a) : 0, avance = pos >= avant ? 1 : -1; avant = pos;
     if (decor) {
-      decor.peindre({ A: images[a], B: images[b], ca: C.cam[a], cb: C.cam[b], cam: c, part: t, nuit, f: C.f, haut: C.haut, hor: C.hor, leve: L, W, H, F });
+      decor.peindre({ A: images[a], B: images[b], ca: C.cam[a], cb: C.cam[b], cam: c, part: t, f: C.f, haut: C.haut, hor: C.hor, leve: L, W, H, F });
       const s = images[(avance > 0 ? b : a) + avance]; if (s) decor.preparer(s);          // la suivante est prête avant qu'on en ait besoin
     } else {
       const n = t < .5 ? a : b, r = C.cam[n], d = (c[1] < -2.5 ? C.mur : C.ym) - c[1], s = (d + c[1] - r[1]) / d, e = toile.width / W;
       pinceau.drawImage(images[n], (W / 2 - iw / 2 * s + (r[0] - c[0]) * F / d) * e, (H / 2 - L - iw / C.haut * C.hor * s + (c[2] - r[2]) * F / d) * e, iw * s * e, iw / C.haut * s * e);
-      pinceau.fillStyle = `rgba(35,31,27,${nuit * .45})`; pinceau.fillRect(0, 0, toile.width, toile.height);
     }
-    const fond = `rgb(${LIN.map((v, n) => Math.round(mix(mix(v, PIERRE[n], etat.pierre), CHARBON[n], nuit)))})`;
+    const fond = `rgb(${LIN.map((v, n) => Math.round(mix(PENOMBRE[n], mix(mix(v, PIERRE[n], etat.pierre), CHARBON[n], nuit), etat.reveil)))})`;
     if (fond !== teinte) { document.documentElement.style.backgroundColor = document.body.style.backgroundColor = fond; barreSafari.content = fond; teinte = fond; }
     derniere = cle;
   }
-  const surMur = c[1] < C.mur - .3; accueil.style.visibility = surMur ? 'visible' : 'hidden'; if (surMur) poser(accueil, c, C.cam[0], C.mur, 0);
-  barre.style.setProperty('--voile', tel ? (surMur ? borne(pos / 9, 0, 1) : borne(etat.large0 * 2 - .4, 0, 1)) : 0);
+  /* le réveil de la verrière : la pénombre glisse vers la droite derrière un rai de soleil ; l'image, elle, ne bouge pas */
+  const v = etat.reveil; nuitEl.style.visibility = rai.style.visibility = v < 1 ? 'visible' : 'hidden';
+  if (v < 1) { const x = mix(Math.max(-.6 * W, .226 * W - .384 * H), 1.6 * W, v); nuitEl.style.transform = `translate3d(${x}px,0,0) skewX(${PENTE}deg)`; nuitDedans.style.transform = `skewX(${-PENTE}deg) translate3d(${-x}px,0,0)`; rai.style.transform = `translate3d(${x}px,0,0) skewX(${PENTE}deg)`; rai.style.opacity = Math.sin(Math.PI * v) * .9; }
   const f1 = C.n[0], f2 = f1 + C.n[1];
   oeuvres.forEach((o, k) => {
     const la = C.la, [cx, cz] = C.cadres[k], q = etat['cartel' + k], g = etat['large' + k], ref = C.cam[k ? f2 - 1 : f1 - 1];
     const x0 = ecranX(c, cx - la / 2, C.ym), y0 = ecranY(c, cz + C.ha / 2, C.ym), w0 = la * F / (C.ym - c[1]);
-    const [bg, bd] = g > .002 ? [0, W] : visible(c, k), ici = (k ? pos > f1 - 1 : pos < f2 - 1) && bg < W && bd > 0 && bd > bg && x0 < W && x0 + w0 > -W;
+    const [bg, bd] = g > .002 ? [0, W] : visible(c, k), ici = (k || pos < f2 - 1) && bg < W && bd > 0 && bd > bg && x0 < W && x0 + w0 > -W;
     o.el.style.visibility = ici ? 'visible' : 'hidden';
     if (!ici) { if (!o.video.paused) o.video.pause(); if (!o.video.muted) couper(o); o.mur.style.visibility = ''; return; }
     if (o.video.paused) o.video.play().catch(() => {});
     cacher(o.bords, bg, bd);
     o.cadre.style.transform = `translate3d(${mix(x0, o.fin.x, g)}px,${mix(y0, o.fin.y, tel ? lisse(borne((g - .15) / .85, 0, 1)) : g)}px,0) scale(${mix(w0, o.fin.w, g) / o.fin.w})`;
     o.noir.style.opacity = tel ? lisse(borne(g / .4, 0, 1)) : 0;                                                // sur téléphone le mur devient uni autour du film : lin chez Cécile, charbon chez Max
-    o.mur.style.visibility = q > .002 ? '' : 'hidden';
+    o.mur.style.visibility = q > .002 || !tel ? '' : 'hidden';
     if (!tel) poser(o.mur, c, ref, C.ym, Lmax);
-    o.papier.style.transform = tel ? `translate3d(0,${(1 - q) * 101}%,0)` : `translate3d(${(q - 1) * 102}%,0,0)`;
+    o.papier.style.transform = tel ? `translate3d(0,${(1 - q) * 101}%,0)` : 'none';
   });
   if (pos > f2 - 1) { tarifs.style.visibility = 'visible'; cacher(bordsTarifs, visible(c, 2)[0], W); poser(murTarifs, c, C.cam[C.cam.length - 1], C.ym, Lmax); } else tarifs.style.visibility = 'hidden';
-  invite.style.opacity = borne(1 - pos / 4, 0, 1);
-  /* menu clair quand le bois, un film ou la pénombre passe derrière lui */
-  const [boisG, boisD] = pos > f1 ? [ecranX(c, 8.1, C.ym - 4), ecranX(c, 19.1, C.ym - 4)] : [1e5, 0], film = tel && enSalle && etat.large1 > .4;
-  const sombre = x => enSalle && (film || nuit > .5 || (boisG < x && boisD > x));
-  barre.classList.toggle('masque', !tel && enSalle && oeuvres.some((o, k) => etat['large' + k] > .3 && o.fin.x < marque - 16));      // fenêtre étroite : le texte de gauche s'efface devant le film
-  barre.style.setProperty('--nuit', film ? 1 : 0); barre.classList.toggle('clair-g', sombre(120)); barre.classList.toggle('clair-d', sombre(tel ? W / 2 : W - 190));
+  /* menu : foncé dans la pénombre et chez Max, clair ailleurs ; la salle en cours est soulignée */
+  barre.classList.toggle('sombre', enSalle && (etat.reveil < .55 || nuit > .5));
+  const T = tl ? tl.time() : 0, ou = !enSalle ? 4 : !tl || T < tl.labels.vue + .8 ? 0 : T < tl.labels.oeuvres + 1.9 ? 1 : T < tl.labels.tarifs - .9 ? 2 : 3;
+  if (ou !== salleEnCours) { salleEnCours = ou; liens.forEach((l, n) => n === ou ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current')); }
 }
 toile.addEventListener('webglcontextlost', e => e.preventDefault());
 toile.addEventListener('webglcontextrestored', () => { decor.monter(); derniere = ''; dessiner(); });
 
 /* ---------- le parcours ---------- */
-const DUREE = { marche: 3, oeuvre: 1.9, glisse: 1.8, tarifs: 1.1 };
+const DUREE = { reveil: .55, marche: 1.6, oeuvre: 2.1, glisse: 1.8, tarifs: 1.1 };
 function parcours() {
   tl?.scrollTrigger?.kill(); tl?.kill();
-  const [a, b, c] = C.n; Object.assign(etat, { image: 0, nuit: 0, pierre: 0, large0: 0, cartel0: 0, large1: 0, cartel1: 0 });
-  tl = gsap.timeline({ defaults: { ease: 'none' }, onUpdate: dessiner, scrollTrigger: { trigger: '#visite', start: 'top top', end: 'bottom bottom', scrub: calme ? true : .8, onToggle: s => { enSalle = s.isActive; barre.classList.toggle('dehors', !s.isActive && s.progress > .5); dessiner(); } } });
+  const [a, b, c] = C.n; Object.assign(etat, { reveil: 0, image: 0, nuit: 0, pierre: 0, large0: 0, cartel0: 0, large1: 0, cartel1: 0 });
+  tl = gsap.timeline({ defaults: { ease: 'none' }, onUpdate: dessiner, scrollTrigger: { trigger: '#visite', start: 'top top', end: 'bottom bottom', scrub: calme ? true : .6, onToggle: s => { enSalle = s.isActive || s.progress < .5; dessiner(); } } });
   const oeuvre = (k, t) => {
     tl.to(etat, { ['large' + k]: 1, duration: .6, ease: 'power1.out' }, t)
       .to(etat, { ['cartel' + k]: 1, duration: .45, ease: 'power1.out' }, t + (tel ? .25 : .4))
@@ -139,9 +141,10 @@ function parcours() {
       .to(etat, { ['large' + k]: 0, duration: .5, ease: 'power1.out' }, t + 1.4);
   };
   const nuit = (v, t) => tl.to(etat, { nuit: v, duration: DUREE.glisse * (v ? .5 : .42) }, t + DUREE.glisse * (v ? .5 : .16));   // vers Max : seconde moitié de la marche ; vers les tarifs : plus tôt, pour lire les prix en arrivant
-  let t = 0; tl.addLabel('accueil', 0);
-  tl.to(etat, { image: a - 1, duration: DUREE.marche }, t); t += DUREE.marche; tl.addLabel('oeuvres', t + .95); oeuvre(0, t); t += DUREE.oeuvre;
-  tl.to(etat, { image: a + b - 1, duration: DUREE.glisse }, t); nuit(1, t); t += DUREE.glisse; tl.set(etat, { pierre: 1 }, t); oeuvre(1, t); t += DUREE.oeuvre;
+  let t = DUREE.reveil; tl.addLabel('accueil', 0).addLabel('vue', t);
+  tl.to(etat, { reveil: 1, duration: DUREE.reveil }, 0).fromTo('.accroche', { autoAlpha: 1 }, { autoAlpha: 0, duration: DUREE.reveil * .3 }, 0);
+  tl.to(etat, { image: a - 1, duration: DUREE.marche }, t); t += DUREE.marche; tl.addLabel('oeuvres', t + 1.1); oeuvre(0, t + .25); t += DUREE.oeuvre;
+  tl.to(etat, { image: a + b - 1, duration: DUREE.glisse }, t); nuit(1, t); t += DUREE.glisse; tl.set(etat, { pierre: 1 }, t).addLabel('oeuvre2', t + 1.1); oeuvre(1, t + .25); t += DUREE.oeuvre;
   tl.to(etat, { image: a + b + c - 1, duration: DUREE.glisse }, t); nuit(0, t); t += DUREE.glisse; tl.addLabel('tarifs', t + .25);
   tl.to(etat, { mur: 1, duration: DUREE.tarifs }, t);
 }
@@ -163,7 +166,6 @@ oeuvres.forEach(o => o.son.addEventListener('click', () => {
   if (!o.video.muted) return couper(o);
   o.video.muted = false; o.video.currentTime = 0; o.video.play().catch(() => couper(o)); o.son.textContent = 'Couper le son'; o.son.setAttribute('aria-pressed', 'true');
 }));
-addEventListener('pointermove', e => { tarifs.style.setProperty('--lx', e.clientX + 'px'); tarifs.style.setProperty('--ly', e.clientY + 'px'); }, { passive: true });
 
 $('#formulaire').addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, dit = $('#etat'); let premier = null;
@@ -180,6 +182,7 @@ const format = matchMedia('(max-aspect-ratio: 85/100)');
 function installer() {
   tel = format.matches; const f = tel ? 'tel' : 'ordi';
   C = window.CAMERAS[f];
+  decor?.placer(OBJETS[f]); nuitImg.src = `img/penombre-${f}.webp`;
   etat.image = 0; charger('marche-' + f, C.cam.length); oeuvres.forEach(o => [o.cartel, o.papier, o.mur].forEach(e => e.removeAttribute('style'))); derniere = '';
   parcours(); mesurer(); ScrollTrigger.refresh();
 }
@@ -188,7 +191,6 @@ addEventListener('resize', () => { if (C && (innerWidth !== largeur || !tel)) { 
 format.addEventListener('change', installer);
 installer();
 {
-  if (!calme) gsap.from('#accueil .l i', { yPercent: 140, duration: 1.5, ease: 'power4.out', stagger: .13, delay: .15, clearProps: 'all' });
   document.fonts?.ready.then(() => { mesurer(); ScrollTrigger.refresh(); });
   gsap.from('.contact .l i', { yPercent: 140, duration: 1.3, ease: 'power4.out', stagger: .12, clearProps: 'all', scrollTrigger: { trigger: '.contact', start: 'top 65%' } });
 }

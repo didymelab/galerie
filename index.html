@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8">
 <title>Des sites qu’on n’oublie pas</title>
-<meta name="claude:search" content="Un site vitrine en forme de galerie d’art. En faisant défiler, on marche dans une galerie jusqu’à deux œuvres vivantes, puis jusqu’au mur des tarifs et au formulaire.">
-<meta name="description" content="Je crée des sites internet sur mesure, avec une idée pour vous et pour personne d’autre. Site vitrine 900 €, site sur mesure 1 800 €.">
+<meta name="claude:search" content="Un site vitrine en forme de galerie d’art. En faisant défiler, on marche dans une galerie jusqu’à deux œuvres vivantes, puis jusqu’à l’atelier et au formulaire.">
+<meta name="description" content="Je crée des sites internet sur mesure, avec une idée pour vous et pour personne d’autre.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#E4DDD1">
+<meta name="theme-color" content="#40362F">
 <meta name="robots" content="noindex"><!-- à retirer le jour de la mise en ligne -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;1,6..72,300&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-<header class="barre">
-  <p>Création de sites internet</p>
-  <nav aria-label="Navigation principale">
-    <a href="#oeuvres" data-vers="oeuvres">Réalisations</a>
-    <a href="#tarifs" data-vers="tarifs">Tarifs</a>
-    <a href="#contact" data-vers="contact" class="fort">M’écrire</a>
+<header>
+  <nav class="barre" aria-label="Salles de la galerie">
+    <a href="#visite" data-vers="vue">Vue<span class="grand"> d’ensemble</span></a>
+    <a href="#oeuvres" data-vers="oeuvres"><span class="grand">01. </span>M&amp;C</a>
+    <a href="#oeuvre2" data-vers="oeuvre2"><span class="grand">02. La </span>Planche<span class="grand"> Festive</span></a>
+    <a href="#tarifs" data-vers="tarifs"><span class="grand">03. </span>L’Atelier</a>
+    <a href="#contact" data-vers="contact">Contact</a>
   </nav>
 </header>
 
@@ -28,13 +29,6 @@
     <div class="salle" id="salle">
       <canvas id="film" aria-hidden="true"></canvas>
 
-      <section class="couche accueil" id="accueil">
-        <div class="mural">
-          <h1><span class="l"><i>Des sites</i></span> <span class="l"><i>qu’on</i></span> <span class="l"><i>n’oublie pas.</i></span></h1>
-          <p>Une idée pour vous, et&nbsp;pour personne d’autre.</p>
-        </div>
-      </section>
-
       <!-- Œuvre 01 : remplacer video/oeuvre-01.mp4 pour changer le film -->
       <section class="couche" id="oeuvres" aria-label="Œuvre 1, M&amp;C">
         <div class="bord"><div class="bord"><div class="bord">
@@ -42,8 +36,9 @@
           <div class="cadre"><video class="toile" src="video/oeuvre-01.mp4" poster="img/oeuvre-01.webp" autoplay muted loop playsinline preload="auto" aria-label="Film d’ouverture du site M&amp;C"></video></div>
          <div class="mur">
         <div class="cartel"><div class="papier">
+          <p class="salle-num">Salle 01</p>
           <h2>M&amp;C</h2>
-          <p class="quoi">Coiffure et ongles</p>
+          <p class="quoi">Coiffure et ongles, Montigny-en-Ostrevent</p>
           <p class="texte">On entre dans le salon du bout du doigt, puis on réserve.</p>
           <p class="actions"><a href="https://mc-coiffure-maquette.netlify.app/" target="_blank" rel="noopener">Visiter son site</a><button type="button" class="son" aria-pressed="false">Activer le son</button></p>
         </div></div></div>
@@ -57,6 +52,7 @@
           <div class="cadre"><video class="toile" src="video/oeuvre-02.mp4" poster="img/oeuvre-02.webp" autoplay muted loop playsinline preload="metadata" aria-label="Film d’ouverture du site La Planche Festive"></video></div>
          <div class="mur">
         <div class="cartel"><div class="papier">
+          <p class="salle-num">Salle 02</p>
           <h2>La Planche Festive</h2>
           <p class="quoi">Planches apéritives</p>
           <p class="texte">On compose sa planche, on paie, elle est prête à l’heure.</p>
@@ -65,35 +61,21 @@
         </div></div></div>
       </section>
 
-      <section class="couche tarifs" id="tarifs" aria-label="Tarifs">
+      <section class="couche tarifs" id="tarifs" aria-label="Salle 3, L’Atelier">
         <div class="bord"><div class="bord"><div class="bord"><div class="mur">
-        <div class="lueur" aria-hidden="true"></div>
-        <div class="offres">
-          <article>
-            <h2>Vitrine</h2>
-            <p class="prix">900&nbsp;€</p>
-            <p>Un site clair et soigné, qui montre qui vous êtes, ce que vous faites et comment vous joindre.</p>
-            <p class="plus">Reel d’ouverture en option, 200&nbsp;€</p>
-            <a href="#contact" data-vers="contact" data-offre="Vitrine">Choisir la vitrine</a>
-          </article>
-          <article>
-            <h2>Sur mesure</h2>
-            <p class="prix">1&nbsp;800&nbsp;€</p>
-            <p>Une histoire inventée pour vous, qui se vit en faisant défiler. Personne d’autre n’aura la même.</p>
-            <p class="plus">Reel d’ouverture offert</p>
-            <a href="#contact" data-vers="contact" data-offre="Sur mesure">Choisir le sur-mesure</a>
-          </article>
-          <p class="note">Un seul paiement, et le site est à vous. Le nom de domaine et l’hébergement sont à votre nom et se règlent à part. Boutique en ligne ou visite 3D&nbsp;: sur devis.</p>
-        </div>
+        <article class="offre"><h2>Vitrine</h2><p>L’essentiel de votre métier, clair et soigné.</p><a href="#contact" data-vers="contact" data-offre="Vitrine">En parler</a></article>
+        <article class="offre"><h2>Sur mesure</h2><p>Une histoire inventée pour vous, qui se vit en faisant défiler.</p><a href="#contact" data-vers="contact" data-offre="Sur mesure">En parler</a></article>
         </div></div></div></div>
       </section>
 
-      <p class="invite" id="invite">Faites défiler pour entrer</p>
-      <div class="grain" aria-hidden="true"></div>
+      <!-- Le réveil de la verrière : la même vue, à la tombée du jour, qui s'efface derrière un rai de soleil -->
+      <div class="nuit" aria-hidden="true"><div><img alt="" src="img/penombre-ordi.webp"></div></div>
+      <div class="faisceau" aria-hidden="true"></div>
+      <div class="accroche"><h1>Des sites qui donnent envie de&nbsp;pousser la&nbsp;porte.</h1><p>Une galerie d’expériences web pensées pour votre métier.</p><p class="entrer">Faites défiler pour allumer la galerie</p></div>
     </div>
   </div>
 
-  <section class="contact" id="contact">
+  <section class="contact" id="contact"><div class="carte">
     <h2><span class="l"><i>La prochaine</i></span> <span class="l"><i>œuvre, c’est</i></span> <span class="l"><i>la vôtre.</i></span></h2>
     <form id="formulaire" novalidate>
       <label for="nom">Votre prénom<input id="nom" name="nom" autocomplete="given-name" required></label>
@@ -104,17 +86,17 @@
       <div class="envoi large"><button type="submit" value="mail">Envoyer</button><button type="submit" value="whatsapp" class="discret">Continuer sur WhatsApp</button></div>
       <p class="etat large" id="etat" role="status"></p>
     </form>
-  </section>
+  </div></section>
 </main>
-<footer><p>Des sites qu’on n’oublie pas.</p><a href="#accueil" data-vers="accueil">Revenir à l’entrée</a></footer>
+<footer><p>Des sites qu’on n’oublie pas.</p><a href="#visite" data-vers="vue">Revenir à la vue d’ensemble</a></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
-<script src="camera.js"></script>
-<script src="decor.js"></script>
-<script src="paquets.js"></script>
-<script src="app.js"></script>
+<script src="camera.js?v=5"></script>
+<script src="decor.js?v=5"></script>
+<script src="paquets.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

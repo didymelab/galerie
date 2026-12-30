@@ -1,4 +1,4 @@
-:root{color-scheme:light;--lin:#E4DDD1;--charbon:#231F1B;--pierre:#EAE4D9;--creme:#F2ECE1;--laiton:#8C6D46;--cuivre:#C49A6C;--mur:var(--pierre);--encre:#1C1917;--gris:#574D42;--trait:rgba(140,109,70,.55);--serif:"Newsreader",Georgia,serif;--sans:"Jost","Avenir Next",Futura,sans-serif;--bord:clamp(20px,4vw,64px)}
+:root{color-scheme:light;--lin:#E4DDD1;--charbon:#231F1B;--pierre:#EAE4D9;--creme:#F2ECE1;--laiton:#8A6B40;--cuivre:#C49A6C;--mur:var(--pierre);--encre:#1C1917;--gris:#574D42;--trait:rgba(140,109,70,.55);--serif:"Newsreader",Georgia,serif;--sans:"Jost","Avenir Next",Futura,sans-serif;--bord:clamp(20px,4vw,64px)}
 *{box-sizing:border-box;margin:0}
 html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}.lenis.lenis-stopped{overflow:clip}
 body{background:var(--lin);color:var(--encre);font:400 17px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -7,28 +7,28 @@ a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,.prix{font-family:var(--serif);font-weight:300;letter-spacing:-.025em;line-height:.95}
 .l{display:block;overflow:clip;padding-block:.06em .2em;margin-bottom:-.2em}.l i{display:block;font-style:normal}
 
-.barre{position:fixed;z-index:10;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:18px var(--bord);transition:color .5s}
-.barre nav{display:flex;gap:clamp(16px,2.4vw,36px);align-items:center}
-.barre a{text-decoration:none;padding:10px 0;background:linear-gradient(var(--filet,var(--laiton)),var(--filet,var(--laiton))) 0 calc(100% - 8px)/0 2px no-repeat;transition:background-size .5s cubic-bezier(.2,.7,.2,1)}
-.barre .fort{background-size:100% 2px}
-@media(hover:hover){.barre a:hover{background-size:100% 2px}.barre .fort:hover{background-size:0 2px;background-position:100% calc(100% - 8px)}}
-.barre p,.barre nav{transition:color .18s,opacity .25s}.barre.masque p{opacity:0}.clair-g p,.clair-d nav{color:var(--creme);--filet:var(--cuivre)}
+/* le menu : un cartel de musée, toujours là */
+.barre{position:fixed;z-index:10;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:clamp(14px,2vw,30px);padding:0 clamp(16px,1.8vw,28px);white-space:nowrap;background:rgba(234,228,217,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(154,123,79,.42);border-radius:2px;box-shadow:0 1px 2px rgba(28,22,17,.10),0 10px 26px -14px rgba(28,22,17,.35);font-size:16px;transition:color .35s,background-color .35s}
+.barre.sombre{background:rgba(35,30,26,.58);color:var(--creme);--filet:var(--cuivre)}
+.barre a{text-decoration:none;padding:12px 0 11px;background:linear-gradient(var(--filet,var(--laiton)),var(--filet,var(--laiton))) 0 calc(100% - 8px)/0 1.5px no-repeat;transition:background-size .45s cubic-bezier(.2,.7,.2,1)}
+.barre a[aria-current],.barre a:hover{background-size:100% 1.5px}
 
-/* hors de la visite, le menu a son propre fond : rien ne passe dessous */
-.barre::before{content:"";position:absolute;z-index:-1;inset:0 0 -14px;background:linear-gradient(var(--pierre) 80%,transparent);opacity:0;transition:opacity .25s;pointer-events:none}.barre.dehors::before{opacity:1}
-
-.visite{height:1250vh;position:relative}
+.visite{height:1185vh;position:relative}
 .salle{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;background:var(--lin);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #film{position:absolute;inset:0;width:100%;height:100%;display:block;will-change:transform}
 .couche{position:absolute;inset:0;pointer-events:none;visibility:hidden}
 .couche a,.couche button{pointer-events:auto}
 .grain{position:absolute;inset:0;pointer-events:none;background:url(img/grain.webp) 0 0/128px}
 
-/* phrase d'entrée, posée sur le mur */
-.mural{position:absolute;left:var(--bord);top:50%;width:46vw;transform:translateY(-62%)}
-h1{font-size:clamp(48px,7.4vw,150px)}
-.mural p{font-size:clamp(17px,1.35vw,24px);margin-top:1.6em;color:var(--gris)}
-.invite{position:absolute;left:var(--bord);bottom:calc(100lvh - 100svh + 28px);color:var(--gris)}
+/* le réveil de la verrière */
+.nuit,.nuit>div{position:absolute;inset:0;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
+.nuit{inset:0 -60%;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 17%);mask-image:linear-gradient(90deg,transparent,#000 17%)}
+.nuit>div{inset:0}.nuit img{position:absolute;max-width:none;display:block;margin-left:27.2727%}
+.faisceau{position:absolute;inset:0 -60%;transform-origin:0 0;opacity:0;pointer-events:none;will-change:transform,opacity;background:linear-gradient(90deg,transparent 1%,rgba(255,221,166,.10) 5%,rgba(255,226,178,.40) 9%,rgba(255,221,166,.12) 13%,rgba(255,226,178,.26) 16%,transparent 21%)}
+.accroche{position:absolute;z-index:3;left:var(--bord);right:var(--bord);bottom:calc(100lvh - 100svh + 4.5svh);text-align:center;color:var(--creme);will-change:opacity}
+.accroche::before{content:"";position:absolute;z-index:-1;inset:-14vh -50vw -30vh;background:radial-gradient(50% 50% at 50% 50%,rgba(20,15,11,.62),transparent)}
+h1{font-size:min(5.2vw,9.6svh);line-height:1;text-wrap:balance}
+.accroche p{font-size:clamp(17px,1.35vw,23px);margin-top:1em}.accroche .entrer{font-size:16px;margin-top:.7em;color:#d8c3a2}
 
 /* œuvres */
 .bord,.mur,.noir{position:absolute;inset:0;transform-style:flat}.bord{overflow:clip}.mur{transform-origin:0 0}
@@ -37,32 +37,28 @@ h1{font-size:clamp(48px,7.4vw,150px)}
 .cadre{position:absolute;left:0;top:0;transform-origin:0 0;overflow:clip;background:#2a241f}
 .cadre::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 78% at 50% 48%,transparent 58%,rgba(28,22,17,.34));box-shadow:inset 0 0 18px rgba(28,22,17,.28)}
 .toile{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cartel{position:absolute;left:59vw;top:50%;width:min(34vw,470px);transform:translateY(-50%);overflow:clip;padding-block:.3em}
-.cartel h2{font-size:clamp(40px,5vw,92px);margin-bottom:.35em}
-.cartel .quoi{color:var(--gris)}.cartel .texte{font-size:clamp(19px,1.6vw,26px);line-height:1.4;margin:.7em 0 1.1em;text-wrap:balance}
+/* cartel de musée : une plaque de pierre vissée au mur, texte gravé, filet laiton */
+.cartel{position:absolute;left:57vw;top:50%;width:min(28vw,460px);transform:translateY(-50%)}
+.papier{padding:clamp(22px,2.3vw,38px) clamp(22px,2.5vw,42px);color:var(--encre);background:radial-gradient(120% 90% at 12% 0,rgba(255,248,234,.75),transparent 60%),url(img/grain.webp) 0 0/128px,linear-gradient(168deg,#EFE8DB,#DDD3C2);border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,250,238,.9),inset 0 -1px 0 rgba(90,70,45,.28),0 2px 3px rgba(40,30,20,.28),10px 22px 34px -12px rgba(40,30,20,.42)}
+.salle-num{font-size:16px;color:var(--gris);padding-bottom:.75em;margin-bottom:1em;border-bottom:1.5px solid var(--laiton)}
+.cartel h2{font-size:clamp(28px,2.9vw,48px);line-height:1;margin-bottom:.3em;text-shadow:0 1px 0 rgba(255,250,238,.8)}
+.cartel .quoi{color:var(--gris)}.cartel .texte{font-size:clamp(18px,1.4vw,23px);line-height:1.4;margin:.8em 0 .9em;text-wrap:pretty}
 .actions{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
 .actions a,.actions button,.offres a{background:none;border:0;border-bottom:2px solid var(--filet,var(--laiton));padding:10px 0 4px;text-decoration:none;cursor:pointer;transition:opacity .3s}
 .actions span{padding:10px 0 5px}
 .actions a:hover,.actions button:hover{opacity:.6}
-.bois{--filet:var(--cuivre)}.bois .cartel{color:var(--creme)}.bois .cartel .quoi{color:var(--cuivre)}
+.bois{--filet:var(--cuivre)}.bois .papier{color:var(--creme);background:radial-gradient(120% 90% at 12% 0,rgba(196,154,108,.16),transparent 60%),url(img/grain.webp) 0 0/128px,linear-gradient(168deg,#2F2822,#1C1815);box-shadow:inset 0 1px 0 rgba(236,200,155,.28),inset 0 -1px 0 rgba(0,0,0,.6),0 2px 3px rgba(0,0,0,.5),10px 24px 36px -10px rgba(0,0,0,.7)}.bois .salle-num{border-color:var(--cuivre);color:var(--cuivre)}.bois .cartel h2{text-shadow:0 -1px 0 rgba(0,0,0,.7)}.bois .cartel .quoi{color:var(--cuivre)}
 
-/* mur des tarifs */
-.lueur{position:absolute;inset:0;background:radial-gradient(44vmax circle at var(--lx,70%) var(--ly,40%),rgba(250,240,220,.55),transparent 70%);opacity:0;transition:opacity .8s}
-.tarifs:has(article:hover) .lueur{opacity:1}
-.offres{position:absolute;inset:50% var(--bord) auto;transform:translateY(-54%);display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(32px,8vw,140px)}
-.offres article{pointer-events:auto;border-top:1.5px solid var(--trait);padding-top:22px;position:relative;transition:opacity .6s}
-.offres article::before{content:"";position:absolute;top:-1.5px;left:0;width:100%;height:2px;background:var(--laiton);transform:scaleX(0);transform-origin:0 0;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
-.offres article:hover::before,.offres article:focus-within::before{transform:none}
-@media(hover:hover){.offres:has(article:hover) article:not(:hover){opacity:.42}}
-.offres h2{font-size:clamp(26px,2.4vw,42px)}
-.prix{font-size:clamp(64px,9.6vw,190px);margin:.12em 0 .22em -.03em;white-space:nowrap}
-.offres article p:not(.prix){max-width:33em}.offres .plus{margin:.7em 0 1em;color:var(--gris)}
-.offres a{display:inline-block}.offres a:hover{opacity:.6}
-.note{grid-column:1/-1;margin-top:clamp(24px,4.4vh,52px);color:var(--gris);font-size:15px;max-width:none;text-wrap:pretty}
+/* salle 3 : le texte est gravé sur les dalles calculées */
+.offre{position:absolute;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:clamp(34px,4.6vw,84px) clamp(26px,3.2vw,60px) 0;pointer-events:auto}
+.offre h2{font-size:clamp(30px,3.6vw,68px);margin-bottom:.35em;text-shadow:0 1px 0 rgba(255,250,238,.6)}.offre p{font-size:clamp(16px,1.35vw,23px);line-height:1.4;max-width:21em;text-wrap:pretty}
+.offre a{border-bottom:2px solid var(--laiton);padding:8px 0 3px;margin-top:.5em;text-decoration:none;transition:opacity .3s}.offre a:hover{opacity:.6}
 
 /* contact */
-.contact{position:relative;z-index:2;background:var(--mur);padding:clamp(90px,16vh,190px) var(--bord) clamp(70px,12vh,140px);display:grid;grid-template-columns:1fr 1fr;gap:56px clamp(32px,8vw,140px)}
-.contact h2{font-size:clamp(44px,6vw,112px)}
+.contact{position:relative;z-index:2;padding:clamp(96px,14vh,160px) var(--bord) clamp(60px,10vh,120px);background:radial-gradient(70% 50% at 22% 0,rgba(255,246,228,.8),transparent 70%),radial-gradient(60% 60% at 90% 80%,rgba(176,152,120,.16),transparent 70%),url(img/grain.webp) 0 0/128px,var(--mur)}
+.carte{max-width:1240px;margin:auto;display:grid;grid-template-columns:.85fr 1fr;gap:48px clamp(32px,6vw,100px);padding:clamp(28px,4.6vw,76px);position:relative;background:url(img/grain.webp) 0 0/128px,linear-gradient(168deg,#F1EBDF,#E1D8C8);border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,250,238,.9),0 2px 4px rgba(40,30,20,.22),0 34px 60px -28px rgba(40,30,20,.45)}
+.carte::before{content:"";position:absolute;inset:12px;border:1px solid rgba(154,123,79,.55);pointer-events:none}
+.contact h2{font-size:clamp(40px,4.7vw,84px)}
 form{display:grid;grid-template-columns:1fr 1fr;gap:30px 28px;align-content:start}.large{grid-column:1/-1}
 label{color:var(--gris);font-size:15px;display:block}
 input,select,textarea{display:block;width:100%;background:none;border:0;border-bottom:1.5px solid var(--trait);border-radius:0;padding:10px 0;font-size:19px;color:var(--encre);transition:border-color .3s;appearance:none}
@@ -76,25 +72,15 @@ footer{position:relative;z-index:2;background:var(--mur);display:flex;justify-co
 
 /* téléphone et tablette debout */
 @media(max-aspect-ratio:85/100){
-  .barre::before{background:linear-gradient(var(--lin) 62%,transparent);opacity:var(--voile,0)}
-  .barre.dehors::before{opacity:1;background:linear-gradient(var(--pierre) 80%,transparent)}
-  .barre::after{content:"";position:absolute;z-index:-1;inset:0 0 -12px;background:linear-gradient(rgba(35,31,27,.92) 55%,transparent);opacity:var(--nuit,0);transition:opacity .35s;pointer-events:none}
-  .barre{padding-block:10px}.barre p{display:none}.barre nav{width:100%;justify-content:space-between}
-  .mural{inset:0;width:auto;padding:calc(56px + 1.6svh) var(--bord) 0;transform:none}
-  h1{font-size:min(14.6vw,7.3svh)}h1 .l{display:inline-block}h1 .l:last-child{display:block}
-  .mural p{position:absolute;left:var(--bord);right:var(--bord);bottom:calc(100lvh - 100svh + 66px);margin:0;color:var(--encre)}
+  .barre{top:10px;gap:clamp(13px,4vw,30px);padding:0 14px;font-size:15.5px}.grand{display:none}
+  .accroche{bottom:calc(100lvh - 100svh + 3svh)}h1{font-size:min(10.6vw,5.9svh)}.accroche p{margin-top:.8em;text-wrap:balance}
   .cartel{inset:auto 0 0;width:auto;transform:none;overflow:clip;padding:0}
-  .papier{background:var(--lin);color:var(--encre);padding:16px var(--bord) calc(100lvh - 100svh + 14px)}
-  .bois .cartel .papier{background:var(--charbon);color:var(--creme)}
+  .papier,.bois .papier{border-radius:0;box-shadow:inset 0 1px 0 rgba(154,123,79,.6);padding:13px var(--bord) calc(100lvh - 100svh + 14px)}
+  .salle-num{display:none}
   .cartel h2{font-size:32px;margin:0 0 .12em}.cartel .quoi{font-size:16px;line-height:1.3}
-  .cartel .texte{font-size:16.5px;line-height:1.35;margin:.45em 0 .2em;text-wrap:pretty}
-  .offres{grid-template-columns:1fr;gap:2.5svh;inset:calc(58px + .6svh) var(--bord) auto;transform:none}
-  .offres article{padding-top:12px}.offres h2{font-size:25px}.prix{font-size:min(21vw,11svh);margin:.05em 0 .14em -.03em}
-  .offres article p:not(.prix){font-size:16px;line-height:1.4}.offres .plus{margin:.35em 0 .1em}.note{margin-top:0;font-size:14px;line-height:1.4}
-  .contact{grid-template-columns:1fr}.contact h2{font-size:12.6vw}
+  .cartel .texte{font-size:16.5px;line-height:1.35;margin:.45em 0 .2em}
+  .offre{justify-content:center;padding:0 26px}.offre h2{font-size:27px;margin-bottom:.2em}.offre p{font-size:16px;line-height:1.3}.offre a{padding-top:4px;margin-top:.25em}
+  .contact{padding-inline:12px}.carte{grid-template-columns:1fr;padding:34px 26px}.contact h2{font-size:10.6vw}
 }
 @media(max-aspect-ratio:85/100) and (max-width:480px){form{grid-template-columns:1fr}}
-@media(max-aspect-ratio:85/100) and (max-height:700px){.offres article{padding-top:8px}.offres h2{font-size:21px}.prix{font-size:54px}.offres article p:not(.prix){font-size:15px;line-height:1.32}.offres a{padding-top:4px}.note{font-size:13px;line-height:1.3}}
-@media(min-aspect-ratio:85/100) and (max-height:800px){.contact{padding-block:96px 28px}}
-@media(orientation:landscape) and (max-height:620px){.offres{transform:translateY(-46%)}.prix{font-size:9vw}.note{display:none}.cartel .texte{font-size:17px}}
-@media(orientation:landscape) and (min-height:450px) and (max-height:620px){.offres{transform:translateY(-56%)}}
+@media(orientation:landscape) and (max-height:620px){.cartel .texte{font-size:16px;line-height:1.3;margin:.5em 0 .3em}.papier{padding-block:16px}.salle-num{padding-bottom:.35em;margin-bottom:.5em}}
