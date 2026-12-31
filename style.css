@@ -14,7 +14,7 @@ h1,h2,.prix{font-family:var(--serif);font-weight:300;letter-spacing:-.025em;line
 .barre a[aria-current],.barre a:hover{background-size:100% 1.5px}
 
 .visite{height:1185vh;position:relative}
-.salle{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;background:var(--lin);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.salle{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #film{position:absolute;inset:0;width:100%;height:100%;display:block;will-change:transform}
 .couche{position:absolute;inset:0;pointer-events:none;visibility:hidden}
 .couche a,.couche button{pointer-events:auto}
@@ -23,7 +23,8 @@ h1,h2,.prix{font-family:var(--serif);font-weight:300;letter-spacing:-.025em;line
 /* le réveil de la verrière */
 .nuit,.nuit>div{position:absolute;inset:0;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
 .nuit{inset:0 -60%;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 17%);mask-image:linear-gradient(90deg,transparent,#000 17%)}
-.nuit>div{inset:0}.nuit img{position:absolute;max-width:none;display:block;margin-left:27.2727%}
+.nuit>div{inset:0}.nuit img{--l:max(100vw,160svh);position:absolute;max-width:none;display:block;margin-left:27.2727%;width:var(--l);left:calc(50vw - var(--l)/2);top:calc(50% - var(--l)*.3125)}
+@media(max-aspect-ratio:85/100){.nuit img{--l:max(100vw,46.154svh);top:calc(50% - var(--l)*1.08333)}}
 .faisceau{position:absolute;inset:0 -60%;transform-origin:0 0;opacity:0;pointer-events:none;will-change:transform,opacity;background:linear-gradient(90deg,transparent 1%,rgba(255,221,166,.10) 5%,rgba(255,226,178,.40) 9%,rgba(255,221,166,.12) 13%,rgba(255,226,178,.26) 16%,transparent 21%)}
 .accroche{position:absolute;z-index:3;left:var(--bord);right:var(--bord);bottom:calc(100lvh - 100svh + 4.5svh);text-align:center;color:var(--creme);text-shadow:0 0 22px rgba(28,19,12,.5);will-change:opacity}
 .accroche::before{content:"";position:absolute;z-index:-1;inset:-14vh -50vw -30vh;background:radial-gradient(50% 50% at 50% 50%,rgba(28,19,12,.34),transparent)}
@@ -86,4 +87,4 @@ footer{position:relative;z-index:2;background:var(--mur);display:flex;justify-co
 }
 @media(max-aspect-ratio:85/100) and (max-width:480px){form{grid-template-columns:1fr}}
 @media(orientation:landscape) and (max-height:620px){.cartel .texte{font-size:16px;line-height:1.3;margin:.5em 0 .3em}.papier{padding-block:16px}.salle-num{padding-bottom:.35em;margin-bottom:.5em}}
-@media(max-width:350px){.offre h2{font-size:23px;margin-bottom:.1em}.offre p{line-height:1.2}.offre a{margin-top:0}}
+@media(max-width:350px){.offre{padding:0 8%}.offre h2{font-size:22px;line-height:1.1;margin-bottom:.1em}.offre p{font-size:15px;line-height:1.2}.offre a{margin-top:0;padding:3px 0 2px}}
