@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;1,6..72,300&display=swap">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header>
@@ -29,50 +29,36 @@
     <div class="salle" id="salle">
       <canvas id="film" aria-hidden="true"></canvas>
 
-      <!-- Salle des maquettes : trois cadres et l'îlot. Remplacer le contenu d'un .cadre pour changer une étude -->
+      <!-- Salle des maquettes : quatre cadres et l'îlot. Titres, visuels et cartels se changent dans contenu.js -->
       <section class="couche" id="maquettes" aria-label="Salle des maquettes">
         <div class="bord"><div class="bord"><div class="bord">
-          <div class="cadre etude"><div class="site simple"><p class="ens">Terre et feu</p><p class="men">Pièces &nbsp; L’atelier &nbsp; Venir</p><img alt="" src="img/ceramique.webp"><h3>Céramique faite main</h3><p>Bols, assiettes et vases, tournés sur place.</p><p class="bt">Voir les pièces</p><div class="tri"><i></i><i></i><i></i></div><p>Du mardi au samedi, 10 h à 18 h</p></div><div class="voile"></div><button type="button" class="ouvre" data-cible="0" aria-label="Voir l’exemple Vitrine"></button></div>
-          <div class="cadre etude"><div class="site mesure"><img alt="" src="img/ceramique-nuit.webp"><p class="ens">Terre et feu</p><h3>Tout commence par une poignée de terre.</h3><p class="fil">Faites tourner le tour</p></div><div class="voile"></div><button type="button" class="ouvre" data-cible="1" aria-label="Voir l’exemple Sur mesure"></button></div>
-          <div class="cadre etude"><div class="site vide"><svg viewBox="0 0 90 160" aria-hidden="true"><path d="M12 14h66v132H12zM12 26h66M12 78h66M18 84h26v30H18zM50 84h22M50 90h22M50 96h14M12 14l66 64M78 14L12 78M12 124h66"/></svg><h3>Étude en&nbsp;préparation</h3></div><div class="voile"></div><button type="button" class="ouvre" data-cible="2" aria-label="Voir l’étude en préparation"></button></div>
-          <button type="button" class="ouvre ilot" data-cible="3" aria-label="Voir les teintes sur l’îlot"></button>
-          <div class="mur"><p class="plaque">Vitrine <b>900 €</b></p><p class="plaque">Sur mesure <b>1 800 €</b></p><p class="plaque">Étude en préparation</p></div>
+          <button type="button" class="ouvre ilot" data-cible="4" aria-label="Voir les teintes de près"></button>
+          <div class="mur legendes"></div>
+          <div class="mur nuancier" aria-hidden="true"></div>
         </div></div></div>
       </section>
-      <div class="choix" aria-label="Aller plus vite"><span>Touchez un cadre<i> ou l’îlot</i></span><button type="button" class="voir-ilot" data-cible="3">Voir l’îlot</button><a href="#tarifs" data-vers="tarifs">Aller aux tarifs</a></div>
+      <div class="choix choix-ilot"><button type="button" data-cible="4">Voir les teintes de près</button></div>
+      <div class="choix choix-cadres" aria-label="Aller plus vite"><span>Touchez un cadre pour l’ouvrir</span><a href="#tarifs" data-vers="tarifs">Aller aux tarifs</a></div>
 
-      <aside class="fiche papier" data-fiche="0" aria-label="Exemple Vitrine" inert><h2>Vitrine</h2><p class="quoi">900 €, exemple inventé</p><p class="texte">Un céramiste, l’essentiel : ce qu’il fait, où le trouver, comment lui écrire. Clair, rapide, agréable à lire.</p><p class="actions"><button type="button" class="retour">Retour</button><button type="button" data-detail="0">Ce qui est compris</button></p></aside>
-      <aside class="fiche papier" data-fiche="1" aria-label="Exemple Sur mesure" inert><h2>Sur mesure</h2><p class="quoi">1 800 €, exemple inventé</p><p class="texte">Le même céramiste, avec une idée rien qu’à lui : la pièce naît sous le doigt du visiteur.</p><p class="actions"><button type="button" class="retour">Retour</button><button type="button" data-detail="1">Ce qui est compris</button></p></aside>
-      <aside class="fiche papier" data-fiche="2" aria-label="Étude en préparation" inert><h2>Étude en préparation</h2><p class="texte">Ce cadre attend son sujet. Ce sera peut-être votre métier.</p><p class="actions"><button type="button" class="retour">Retour</button><a href="#contact" data-vers="contact">En parler</a></p></aside>
-      <aside class="fiche papier" data-fiche="3" aria-label="Teintes pour 2027" inert><h2>Teintes pour 2027</h2><ul class="teintes"><li><i style="background:#F2EFEA"></i>Minéral clair<span>Laisse respirer</span></li><li><i style="background:#1E3246"></i>Bleu profond<span>Inspire confiance</span></li><li><i style="background:#B89B6A"></i>Laiton chaud<span>Attire l’œil</span></li></ul><p class="actions"><button type="button" class="retour">Retour</button></p></aside>
+      <aside class="fiche papier" data-fiche="4" id="fiche-ilot" inert><h2></h2><ul class="teintes"></ul><p class="actions"><button type="button" class="retour">Retour</button></p></aside>
 
       <!-- Œuvre 01 : remplacer video/oeuvre-01.mp4 pour changer le film -->
       <section class="couche" id="oeuvres" aria-label="Œuvre 1, M&amp;C">
         <div class="bord"><div class="bord"><div class="bord">
           <div class="cadre"><video class="toile" poster="img/oeuvre-01.webp" muted loop playsinline preload="metadata" aria-label="Film d’ouverture du site M&amp;C"><source src="video/oeuvre-01-mobile.mp4" type="video/mp4" media="(max-width: 899px)"><source src="video/oeuvre-01.mp4" type="video/mp4"></video><div class="voile"></div><button type="button" class="voir" aria-label="Voir le film M&amp;C en grand"></button></div>
          <div class="mur">
-        <div class="cartel"><div class="papier">
-          <p class="salle-num">Salle 01</p>
-          <h2>M&amp;C</h2>
-          <p class="quoi">Coiffure et ongles, Montigny-en-Ostrevent</p>
-          <p class="texte">On entre dans le salon du bout du doigt, puis on réserve.</p>
-          <p class="actions"><a href="https://mc-coiffure-maquette.netlify.app/" target="_blank" rel="noopener">Visiter son site</a><button type="button" class="voir">Voir le film</button></p>
+        <div class="cartel"><div class="papier" data-oeuvre="0">
           <div class="voile"></div>
         </div></div></div>
         </div></div></div>
       </section>
 
-      <!-- Œuvre 02 : remplacer video/oeuvre-02.mp4 pour changer le film -->
+      <!-- Œuvre 02 : dans le cadre, une boucle montée pour qu’aucun mot ne soit coupé (oeuvre-02-cadre) ; « Voir le film » ouvre le film complet (oeuvre-02) -->
       <section class="couche bois" id="oeuvre2" aria-label="Œuvre 2, La Planche Festive">
         <div class="bord"><div class="bord"><div class="bord">
-          <div class="cadre"><video class="toile" poster="img/oeuvre-02.webp" muted loop playsinline preload="metadata" aria-label="Film d’ouverture du site La Planche Festive"><source src="video/oeuvre-02-mobile.mp4" type="video/mp4" media="(max-width: 899px)"><source src="video/oeuvre-02.mp4" type="video/mp4"></video><div class="voile"></div><button type="button" class="voir" aria-label="Voir le film La Planche Festive en grand"></button></div>
+          <div class="cadre"><video class="toile" poster="img/oeuvre-02.webp" muted loop playsinline preload="metadata" aria-label="Film d’ouverture du site La Planche Festive"><source src="video/oeuvre-02-cadre-mobile.mp4" type="video/mp4" media="(max-width: 899px)"><source src="video/oeuvre-02-cadre.mp4" type="video/mp4"></video><div class="voile"></div><button type="button" class="voir" aria-label="Voir le film La Planche Festive en grand"></button></div>
          <div class="mur">
-        <div class="cartel"><div class="papier">
-          <p class="salle-num">Salle 02</p>
-          <h2>La Planche Festive</h2>
-          <p class="quoi">Planches apéritives</p>
-          <p class="texte">On compose sa planche, on paie, elle est prête à l’heure.</p>
-          <p class="actions"><span>Site bientôt en ligne</span><button type="button" class="voir">Voir le film</button></p>
+        <div class="cartel"><div class="papier" data-oeuvre="1">
           <div class="voile"></div>
         </div></div></div>
         </div></div></div>
@@ -80,10 +66,7 @@
 
       <section class="couche tarifs" id="tarifs" aria-label="Salle 3, L’Atelier">
         <div class="bord"><div class="bord"><div class="bord"><div class="mur">
-        <div class="rangee" tabindex="-1">
-        <article class="offre"><h2>Vitrine</h2><button type="button" class="prix" data-detail="0" aria-label="900 €, voir ce qui est compris">900 €</button><p>L’essentiel de votre métier, clair et soigné.</p><p class="actions"><button type="button" data-detail="0">Ce qui est compris</button><a href="#contact" data-vers="contact" data-offre="Vitrine">En parler</a></p></article>
-        <article class="offre"><h2>Sur mesure</h2><button type="button" class="prix" data-detail="1" aria-label="1 800 €, voir ce qui est compris">1 800 €</button><p>Une histoire inventée pour vous, qui se vit en faisant défiler.</p><p class="actions"><button type="button" data-detail="1">Ce qui est compris</button><a href="#contact" data-vers="contact" data-offre="Sur mesure">En parler</a></p></article>
-        </div><div class="bascule" role="group" aria-label="Choisir une offre"><button type="button" aria-pressed="true">Vitrine</button><button type="button" aria-pressed="false">Sur mesure</button></div>
+        <button type="button" class="offre" data-detail="0"></button><button type="button" class="offre sombre" data-detail="1"></button>
         </div></div></div></div>
       </section>
 
@@ -98,7 +81,7 @@
     <h2><span class="l"><i>La prochaine</i></span> <span class="l"><i>œuvre, c’est</i></span> <span class="l"><i>la vôtre.</i></span></h2>
     <form id="formulaire" novalidate>
       <label for="nom">Votre prénom<input id="nom" name="nom" autocomplete="given-name" required></label>
-      <label for="activite">Votre activité<input id="activite" name="activite" placeholder="Fleuriste, carreleur, restaurant…" required></label>
+      <label for="activite">Votre activité<input id="activite" name="activite" placeholder="Fleuriste, carreleur…" required></label>
       <label for="joindre">Votre téléphone ou votre e-mail<input id="joindre" name="joindre" required></label>
       <label for="offre">Ce qui vous tente<select id="offre" name="offre"><option>Je ne sais pas encore</option><option>Vitrine</option><option>Sur mesure</option></select></label>
       <label for="message" class="large">Votre message<textarea id="message" name="message" rows="3"></textarea></label>
@@ -112,21 +95,19 @@
 <dialog id="detail" aria-labelledby="detail-titre"><div class="feuille">
   <button type="button" class="fermer">Fermer</button>
   <h2 id="detail-titre">Ce qui est compris</h2>
-  <div class="deux">
-    <section><h3>Vitrine <b>900 €</b></h3><ul><li>Vos services, vos photos, vos horaires et votre contact</li><li>Aussi soigné sur téléphone que sur ordinateur</li><li>Préparé pour qu’on vous trouve sur Google</li><li>Mise en ligne à votre nom, par mes soins</li><li>Visites comptées sans cookies, bilan au bout d’un mois</li><li>Le site est à vous, à vie, avec sa copie complète</li></ul><a href="#contact" data-vers="contact" data-offre="Vitrine">En parler</a></section>
-    <section><h3>Sur mesure <b>1 800 €</b></h3><p>Tout ce qui est dans Vitrine, et en plus :</p><ul><li>Une idée inventée pour vous, jamais réutilisée</li><li>Une ouverture qu’on n’oublie pas</li><li>Une histoire qui avance avec le doigt</li><li>Des images et des mouvements créés pour votre métier</li><li>Le Reel d’ouverture offert, prêt à publier</li></ul><a href="#contact" data-vers="contact" data-offre="Sur mesure">En parler</a></section>
-  </div>
-  <section class="options"><h3>Options à la carte</h3><ul><li>Un Reel pour vos réseaux</li><li>Un espace pour changer vous-même certains contenus</li><li>La commande ou le paiement en ligne</li></ul><p>Prix donné avant de commencer, selon votre besoin.</p></section>
-  <p class="note">Un seul paiement pour le site, sans abonnement chez moi. Le nom de domaine et l’hébergement se paient à part, chaque année, à votre nom.</p>
+  <div class="deux"></div>
+  <section class="options"><h3>Options à la carte</h3><ul></ul><p></p></section>
+  <p class="note"></p>
 </div></dialog>
 <footer><p>Des sites qu’on n’oublie pas.</p><a href="#visite" data-vers="maquettes">Revenir à l’entrée</a></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
-<script src="camera.js?v=9"></script>
-<script src="decor.js?v=9"></script>
-<script src="paquets.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="contenu.js?v=10"></script>
+<script src="camera.js?v=10"></script>
+<script src="decor.js?v=10"></script>
+<script src="paquets.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
