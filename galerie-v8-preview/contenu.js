@@ -10,7 +10,7 @@ window.CONTENU = {
       texte: 'On entre dans le salon du bout du doigt, puis on réserve.',
       infos: [['Le site', 'Sur mesure'], ['On peut', 'Prendre rendez-vous']],
       lien: 'https://mc-coiffure-maquette.netlify.app/', lienTexte: 'Visiter son site' },
-    { salle: '02', nom: 'La Planche Festive', metier: 'Planches apéritives', lieu: '', anime: false, film: 'video/oeuvre-02',
+    { salle: '02', nom: 'La Planche Festive', metier: 'Planches apéritives', lieu: '', anime: true, film: 'video/oeuvre-02',
       texte: 'On compose sa planche, on paie, elle est prête à l’heure.',
       infos: [['Le site', 'Sur mesure'], ['On peut', 'Commander et payer']],
       lien: '', lienTexte: 'Site bientôt en ligne' }       // coller l'adresse dans « lien » le jour de l'ouverture

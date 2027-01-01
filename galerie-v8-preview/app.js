@@ -82,7 +82,7 @@ function placerPalier() {
   C.route = C.sas.map((_, n) => n).filter(n => n <= a || n >= j);
   /* pendant le grand pas, l'œil suit la ligne droite, mais l'image vient des vues voisines : l'îlot garde son vrai relief. On ne prend que celles qui remplissent l'écran jusqu'en haut */
   C.relais = [[0, a]]; for (let n = C.ilotMax + 1; n < j; n++) { const A = C.sas[a], B = C.sas[j], q = (C.sas[n][0] - A[0]) / (B[0] - A[0]), c = A.map((v, k) => mix(v, B[k], q)); if (q > 0 && q < 1 && (H / 2 + borne(trop(c), 0, marge)) / F * (C.ym - c[1]) < C.hor / (C.fo * C.hauto) * (C.ym - C.sas[n][1]) * .985) C.relais.push([q, n]); } C.relais.push([1, j]);
-  const pasDe = (m, n) => Math.hypot(C.sas[m][0] - C.sas[n][0], C.sas[m][1] - C.sas[n][1]); C.saut = [a, pasDe(a, j) / pasDe(j, Math.min(j + 1, C.sas.length - 1))]; C.long = C.route.length - 2 + C.saut[1];      // le grand pas compte pour sa vraie longueur : l'allure reste égale
+  const pasDe = (m, n) => Math.hypot(C.sas[m][0] - C.sas[n][0], C.sas[m][1] - C.sas[n][1]); C.saut = [a, pasDe(a, j) / pasDe(j, j < C.sas.length - 1 ? j + 1 : j - 1)]; C.long = C.route.length - 2 + C.saut[1];      // le grand pas compte pour sa vraie longueur : l'allure reste égale
 }
 /* où en est l'œil dans l'entrée, sans compter l'approche d'un cadre */
 function poseSas() {
@@ -97,17 +97,28 @@ function lien() {
   let h = 0; while (h < l.length - 2 && l[h + 1][0] < q) h++; const g = l[h], d = l[h + 1] || g;
   return { c, ca: g[2], cb: d[2], a: g[1], b: d[1], t: d === g ? 0 : borne((q - g[0]) / (d[0] - g[0]), 0, 1), fa: g[3], fb: d[3], K: images[s] && { im: images[s], c: A, f: f0 } };
 }
+/* approcher un cadre : une seule courbe douce de l'arrêt au cadre, sans virage, et un cadre qui grandit à allure régulière (on ralentit en arrivant près du mur).
+   part() donne la part du chemin faite ; le regard et la hauteur suivent exactement la même part */
+const murDe = v => v < ILOT ? C.ym : YP;
+function part() { const v = vises, a = murDe(v) - C.vers[v][0][1], b = murDe(v) - auRang(C.vers[v], umax[v])[1], z = borne(etat.zoom, 0, 1); return Math.abs(a - b) < .01 ? z : (a - a * (b / a) ** z) / (a - b); }
+function approche(pose) {
+  const v = vises, l = C.vers[v], B = auRang(l, umax[v]), q = part(), qx = q * (.55 + .45 * q), c = l[0].map((a, k) => mix(a, B[k], k ? q : qx)), s0 = nMarche + C.nOeil, d = s0 + C.nSas + C.vers.slice(0, v).reduce((n, x) => n + x.length - 1, 0);
+  /* les images les plus proches de l'œil : celles de l'entrée tant qu'on est dans l'axe, puis celles de ce cadre. Le passage de l'une à l'autre est bref, sinon le meuble se voit en double */
+  const n0 = v === ILOT ? C.ilot : C.palier, n1 = v === ILOT ? C.ilotMax : C.palierMax, vues = []; for (let n = n0; n <= n1; n++) vues.push([C.sas[n], s0 + n]); for (let n = 1; n < l.length; n++) if (l[n][1] > C.sas[n1][1] + .01) vues.push([l[n], d + n - 1]);
+  const la = vues.filter(x => images[x[1]]); if (!la.length) return { c, ca: l[0], cb: l[0], a: s0 + n0, b: s0 + n0, t: 0 };
+  let i = 0; while (i < la.length - 2 && la[i + 1][0][1] <= c[1]) i++; const g = la[i], h = la[i + 1] || g, t = g === h ? 0 : borne((c[1] - g[0][1]) / (h[0][1] - g[0][1]), 0, 1);
+  return { c: c.map((x, k) => x + pose[k] - l[0][k]), ca: g[0], cb: h[0], a: g[1], b: h[1], t: lisse(borne((t - .5) / .4 + .5, 0, 1)) };      // le recul du cadre et la marche avancent en même temps
+}
 function piste() {
   const s0 = nMarche + C.nOeil; let cams, u, num; const pose = poseSas();
-  if (etat.zoom > 0) { const v = vises; cams = C.vers[v]; const d = s0 + C.nSas + C.vers.slice(0, v).reduce((n, x) => n + x.length - 1, 0); num = i => i ? d + i - 1 : s0 + (v === ILOT ? C.ilot : C.palier); u = rang(cams, etat.zoom * umax[v]); }
-  else if (etat.sas < 1) { cams = C.route.map(n => C.sas[n]); num = i => s0 + C.route[i]; const x = etat.sas * C.long, [a, l] = C.saut; u = (x <= a ? x : x < a + l ? a + (x - a) / l : x - l + 1) / (cams.length - 1); } else return etat.lien < 1 ? lien() : null;
+  if (etat.zoom > 0) return approche(pose);
+  if (etat.sas < 1) { cams = C.route.map(n => C.sas[n]); num = i => s0 + C.route[i]; const x = etat.sas * C.long, [a, l] = C.saut; u = (x <= a ? x : x < a + l ? a + (x - a) / l : x - l + 1) / (cams.length - 1); } else return etat.lien < 1 ? lien() : null;
   const m = cams.length - 1, p = u * m, bas = Math.min(Math.floor(p), m - 1); let i = bas, j = bas + 1;
   while (i > 0 && !images[num(i)]) i--; while (j < m && !images[num(j)]) j++;
   if (!images[num(i)]) i = j; if (!images[num(j)]) j = i;
-  if (!(etat.zoom > 0) && bas === C.saut[0] && C.relais.length > 2) {
+  if (bas === C.saut[0] && C.relais.length > 2) {
     const l = C.relais.filter(([, n]) => images[s0 + n]), q = p - bas; if (l.length > 1) { let h = 0; while (h < l.length - 2 && l[h + 1][0] < q) h++; const [qa, na] = l[h], [qb, nb] = l[h + 1]; return { c: cams[bas].map((v, k) => mix(v, cams[bas + 1][k], q)), ca: C.sas[na], cb: C.sas[nb], a: s0 + na, b: s0 + nb, t: borne((q - qa) / (qb - qa), 0, 1) }; }
   }
-  if (etat.zoom > 0) { const o = cams[0]; return { c: cams[bas].map((v, k) => mix(v, cams[bas + 1][k], p - bas) + pose[k] - o[k]), ca: cams[i], cb: cams[j], a: num(i), b: num(j), t: j > i ? (p - i) / (j - i) : 0 }; }      // le recul du cadre et la marche avancent en même temps
   let t = j > i ? (p - i) / (j - i) : 0; if (Math.abs(cams[i][0] - cams[j][0]) > 1) t = lisse(borne((t - .5) / .24 + .5, 0, 1));      // deux vues éloignées : l'une puis l'autre, sinon le relief des cadres se voit en double
   return { c: cams[bas].map((v, k) => mix(v, cams[bas + 1][k], p - bas)), ca: cams[i], cb: cams[j], a: num(i), b: num(j), t };
 }
@@ -122,13 +133,17 @@ function coller(el, c, X, Z, k, y) {
   el.style.transform = `matrix3d(${n(k * (sn * X0 + F * cs))},${n(k * sn * Y0)},0,${n(k * sn)},0,${n(k * F)},0,0,0,0,1,0,${n(X0 * d + F * (dx * cs - dy * sn))},${n(Y0 * d - F * (Z - c[2]))},0,1)`;
 }
 /* où la marche s'arrête devant l'œuvre k (0 : Cécile, 1 : Max). Le cadre, sa lampe et son bas doivent tenir sous le menu : sur un écran très bas, on s'arrête un peu avant */
-const HAUT = 3.56, BAS = .36, arret = k => arrets[k], sousMenu = () => barre.offsetTop + barre.offsetHeight + 10;
+const HAUT = 3.56, BAS = .36, AIR = 22, arret = k => arrets[k], sousMenu = () => barre.offsetTop + barre.offsetHeight + 10;
 function placerArrets() {
   W = salle.clientWidth; H = salle.clientHeight; iw = Math.max(W, H * C.ratio); F = C.f * iw;
   placerPalier();
   /* le point de vue ne recule jamais vers la gauche : son x est au plus celui de tout ce qui suit (les images, elles, gardent leur propre position) */
   let xm = 1e9; C.vue = C.cam.map(c => c && [...c]); for (let i = C.vue.length - 1; i >= 0; i--) if (C.vue[i]) C.vue[i][0] = xm = Math.min(xm, C.vue[i][0]);
-  arrets = [0, 1].map(k => { const fin = C.n[0] - 1 + k * C.n[1]; const bas = tel ? oeuvres[k].papier.offsetHeight + 16 : 8; let p = fin; while (p > fin - (tel ? 22 : 15) && (HAUT - BAS) * F / (C.ym - C.cam[p][1]) > H - sousMenu() - bas) p--; return p; });
+  for (let i = 1, d = -1; i < C.vue.length; i++) if (C.vue[i]) { if (d >= 0) for (let j = d + 1; j < i; j++) C.vue[j] = C.vue[d].map((v, n) => mix(v, C.vue[i][n], (j - d) / (i - d))); d = i; }      // entre deux vues calculées, l'œil glisse de l'une à l'autre
+  /* téléphone couché : il faut beaucoup plus de recul. On s'arrête plus tôt ; la fiche de Max passe alors à gauche de son cadre (style.css) */
+  const couche = !tel && H < 480, entier = p => (HAUT - BAS) * F / (C.ym - C.cam[p][1]) <= H - sousMenu() + 5;
+  if (couche) { const f0 = C.n[0] - 1, f1 = f0 + C.n[1]; let a = f0, b = f1; for (let p = f0; p > f0 - 22 && !entier(a); p--) if (C.cam[p]) a = p; for (let p = f1; p > f1 - 20 && !entier(b); p--) if (C.cam[p]) b = p; arrets = [a, b]; return; }      // certaines vues n'existent pas : on les saute
+  arrets = [0, 1].map(k => { const fin = C.n[0] - 1 + k * C.n[1]; const bas = tel ? oeuvres[k].cartel.offsetHeight + AIR : 8; let p = fin; while (p > fin - (tel ? 22 : 15) && (HAUT - BAS) * F / (C.ym - C.cam[p][1]) > H - sousMenu() - bas) p--; return p; });
 }
 /* dans la salle des cadres, l'œil se lève juste ce qu'il faut pour que la rangée du haut reste sous la barre */
 const leverEntree = c => borne((C.sommet - c[2]) * F / (C.ym - c[1]) - (H / 2 - sousMenu() - 8), 0, C.margeHaut) * (1 - lisse(borne((c[0] - C.axe) / (C.cacheBarre - C.axe + barre.offsetWidth / 2 * (C.ym - c[1]) / F) - .6, 0, .6) / .6));
@@ -166,7 +181,7 @@ function cadrer() {
   vues = { salle: tel || jeu <= 0 ? 0 : cale(Math.max(0, -bord(C.vue[arret(0)], 0, -1))), mur: 0 };
 }
 function regard(pos) {
-  if (etat.zoom > 0) return mix(0, Szoom[vises], lisse(etat.zoom));
+  if (etat.zoom > 0) return mix(0, Szoom[vises], part());
   if (etat.lien < 1) return mix(0, vues.salle, lisse(etat.lien));
   const f2 = C.n[0] + C.n[1], n = C.cam.length;
   if (pos <= f2 - 1) return vues.salle;
@@ -201,19 +216,21 @@ function mesurer() {
   const ln = iw * C.f / C.fo; Object.assign(nuitImg.style, { left: W / 2 - ln / 2 + 'px', width: ln + 'px', height: ln / C.hauto + 'px', top: H / 2 - ln / C.hauto * C.hor + 'px' });      // la pénombre, posée exactement sur la vue de départ
   const fin = C.cam[C.cam.length - 1], ep = F / (C.yq - fin[1]), bas = barre.getBoundingClientRect().bottom + 16, sommet = C.pan[0][1] + C.pan[0][3] / 2, haut = H / 2 - Lmax - (sommet - fin[2]) * ep;
   Lfin = tel ? 0 : Lmax - borne(bas - haut, 0, Math.max(0, iw / C.haut * C.hor - H / 2 + Lmax));      // écran très bas (téléphone couché) : dans L'Atelier l'œil remonte, les panneaux passent sous le menu
+  if (!tel && H < 480 && haut > bas) Lfin = Lmax + borne(haut - bas, 0, Math.max(0, iw / C.haut * (1 - C.hor) - H / 2 - Lmax));      // et si les panneaux dépassent en bas, l'œil descend : les deux prix restent entiers
   S = 0; offres.forEach((o, n) => { const [px, pz, pl, ph] = C.pan[n]; Object.assign(o.style, { left: ecranX(fin, px - pl / 2, C.yq) + 'px', top: H / 2 - Lfin - (pz + ph / 2 - fin[2]) * ep + 'px', width: pl * ep + 'px', height: ph * ep + 'px' }); });      // les deux offres, écrites sur les deux panneaux debout de l'îlot
   {                                                // les cadres et les plaques de teinte sont dessinés à leur plus grande taille, celle de l'approche : jamais de texte agrandi, donc jamais flou
     const P = C.sas[C.palier], e = F / (C.ym - P[1]);
     etudes.forEach((o, k) => { const v = C.vers[k], w = C.lm * F / (C.ym - auRang(v, umax[k])[1]); o.grand = o.w = w; o.style.width = w + 'px'; o.style.height = w * C.hm / C.lm + 'px'; }); fixe = false;
-    plaques.forEach((p, k) => Object.assign(p.style, { left: ecranX(P, C.maq[k], C.ym) + 'px', top: H / 2 - (C.mz[k] - C.hm / 2 - C.deh - (tel ? .022 : .04) - P[2]) * e + 'px', visibility: ecranX(P, C.maq[k], C.ym) + p.offsetWidth / 2 > W - 8 ? 'hidden' : '' }));      // une légende qui ne tient pas en entier ne se montre pas
+    plaques.forEach((p, k) => Object.assign(p.style, { left: (!tel && H < 480 && k === 1 ? Math.min(ecranX(P, C.maq[k], C.ym), ecranX(P, C.axe - 1, YI) - p.offsetWidth / 2 - 5) : ecranX(P, C.maq[k], C.ym)) + 'px', top: H / 2 - (C.mz[k] - C.hm / 2 - C.deh - (tel ? .022 : .04) - P[2]) * e + 'px', visibility: ecranX(P, C.maq[k], C.ym) + p.offsetWidth / 2 > W - 8 ? 'hidden' : '' }));      // une légende qui ne tient pas en entier ne se montre pas
     const q = C.pres = auRang(C.vers[ILOT], umax[ILOT]), z = F / (YP - q[1]); S = Szoom[ILOT];
     echantillons.forEach((o, k) => Object.assign(o.style, { left: ecranX(q, C.axe + PLAQUE.x[k] - PLAQUE.l / 2, YP) + 'px', top: H / 2 - Lzoom[ILOT] - (PLAQUE.z + PLAQUE.h / 2 - q[2]) * z + 'px', width: PLAQUE.l * z + 'px', height: PLAQUE.h * z + 'px', fontSize: PLAQUE.l * z / 7.9 + 'px' }));
   }
   S = vues.salle;
-  for (const o of oeuvres) o.cartel.style.top = tel ? '' : Math.max(H / 2, sousMenu() + 6 + o.cartel.offsetHeight / 2) + 'px';
+  for (const o of oeuvres) { o.cartel.style.top = tel ? '' : Math.max(H / 2, sousMenu() + 6 + o.cartel.offsetHeight / 2) + 'px'; o.cartel.style.left = '';
+    if (!tel && H < 480) { const v = C.vue[arret(o.k)], X = ecranX(v, C.cadres[o.k][0], C.ym), d = .82 * F / (C.ym - v[1]) + 24, l = o.cartel.offsetWidth; o.cartel.style.left = borne(X > W / 2 ? X - d - l : X + d, 54, W - l - 54) + 'px'; } }      // téléphone couché : la fiche se range du côté libre, tout contre le cadre
   leves = oeuvres.map(o => {                       // le film est dessiné à la taille du cadre à l'arrêt ; sur téléphone la vue monte avec le cartel, qui se range sous le cadre
     const e = F / (C.ym - C.cam[arret(o.k)][1]); o.w = C.la * e; o.cadre.style.width = o.w + 'px'; o.cadre.style.height = C.ha * e + 'px';
-    return tel ? borne(H / 2 + (1.74 - BAS) * e + 16 - (H - o.papier.offsetHeight), 0, Math.max(0, H / 2 - (HAUT - 1.74) * e - sousMenu())) : 0;
+    return tel ? borne(H / 2 + (1.74 - BAS) * e + AIR - (H - o.cartel.offsetHeight), 0, Math.max(0, H / 2 - (HAUT - 1.74) * e - sousMenu())) : 0;
   });
   derniere = ''; dessiner();
 }
@@ -238,7 +255,7 @@ function dessiner() {
   if (pos > C.n[0] + C.n[1] - 1) L = mix(Lmax, Lfin, lisse((pos - C.n[0] - C.n[1] + 1) / C.n[2]));
   if (tel) L = leves[0] * etat.cartel0 + leves[1] * etat.cartel1;
   if (P && etat.lien > 0) { c = P.c; L = mix(-leverEntree(c), L, lisse(etat.lien)); }
-  else if (P) L = etat.zoom > 0 ? mix(-leverEntree(poseSas()), Lzoom[vises], lisse(etat.zoom)) : -leverEntree(c = P.c);
+  else if (P) L = etat.zoom > 0 ? mix(-leverEntree(poseSas()), Lzoom[vises], part()) : -leverEntree(c = P.c);
   S = regard(pos);
   let a = autour(Math.floor(pos / pas), -1), b = autour(Math.min(Math.floor(pos / pas) + 1, nMarche - 1), 1); if (a < 0) a = b; if (b < 0) b = a; if (a < 0 && !P) return;
   let t = b > a ? (pos / pas - a) / (b - a) : 0, ca = C.cam[a * pas], cb = C.cam[b * pas], opt = [C.fi || C.f, C.hauti || C.haut], opb = opt;
@@ -265,8 +282,8 @@ function dessiner() {
   const f1 = C.n[0], f2 = f1 + C.n[1];
   /* la salle des maquettes */
   { const [bg, bd] = visible(c, 3), ici = !!P && bg < W && bd > 0 && bd > bg; salleM.style.visibility = ici ? 'visible' : 'hidden';
-    const pres = k => P ? borne(1 - Math.abs(etat.sas - k / C.long) / Math.min(.045, .5 * (C.ilot - C.palier) / C.long), 0, 1) * (1 - borne(etat.zoom * 4, 0, 1)) * borne(etat.reveil * 3 - 2, 0, 1) : 0, libre = pres(C.palier), libreIlot = pres(C.ilot);
-    for (const [b, v] of [[choix, libre], [choixIlot, libreIlot]]) { b.style.opacity = v; b.style.visibility = v > .02 && enSalle ? 'visible' : 'hidden'; }
+    const pres = k => P ? borne(1 - Math.abs(etat.sas - k / C.long) / (k === C.palier && etat.sas < k / C.long ? .12 : Math.min(.045, C.ilot > C.palier ? .5 * (C.ilot - C.palier) / C.long : 1)), 0, 1) * (1 - borne(etat.zoom * 4, 0, 1)) * borne(etat.reveil * 3 - 2, 0, 1) : 0, libre = pres(C.palier), libreIlot = pres(C.ilot), ensemble = C.ilot === C.palier ? borne((tl.time() - D.palier[1]) / D.approche, 0, 1) : 0;      // téléphone couché : un seul arrêt pour les cadres et l'îlot, les deux boutons se relaient
+    for (const [b, v] of [[choix, libre * (1 - ensemble)], [choixIlot, C.ilot === C.palier ? libreIlot * ensemble : libreIlot]]) { b.style.opacity = v; b.style.visibility = v > .02 && enSalle ? 'visible' : 'hidden'; }
     if (ici) {
       cacher(bordsM, bg, bd);
       /* le nuancier passe devant les cadres : on retire du cadre la part qu'il cache */
@@ -278,7 +295,7 @@ function dessiner() {
         o.style.clipPath = cache ? `polygon(evenodd,-9999px -9999px,9999px -9999px,9999px 9999px,-9999px 9999px,-9999px -9999px,${[...coins, coins[0]].map(p => `${(p[0] - g) * q}px ${(h - p[1]) * q}px`).join()},-9999px -9999px)` : '';
         o.lastElementChild.previousElementSibling.style.opacity = borne((1 - lu.lum0) + (k === vises ? 0 : etat.foc * (vises === ILOT ? .12 : .42)), 0, .7);
       });
-      poser(murM, c, C.sas[C.palier], C.ym, 0, 0); murM.style.opacity = libre;
+      poser(murM, c, C.sas[C.palier], C.ym, 0, 0); murM.style.opacity = !tel && H < 480 && etat.sas > C.palier / C.long && etat.sas < C.ilot / C.long ? 1 - borne(etat.zoom * 4, 0, 1) : Math.max(libre, !tel && H < 480 ? libreIlot : 0);
       { const taille = PLAQUE.l * F / Math.max(.5, YP - c[1]) / 7.9, v = c[1] < 6 && (c[1] >= C.sas[C.palier][1] - .01) ? borne((taille - 8.5) / 1.5, 0, 1) * borne((C.axe + 3 - c[0]) / 1.5, 0, 1) : 0;      // le texte des plaques n'apparaît qu'une fois lisible
         nuancier.style.visibility = v > .01 ? '' : 'hidden'; nuancier.style.opacity = v; if (v > .01) poser(nuancier, c, C.pres, YP, Lzoom[ILOT], Szoom[ILOT]); }
       const x0 = ecranX(c, C.axe - 1, YI), x1 = ecranX(c, C.axe + 1, YI), y0 = ecranY(c, 1.24, YP), y1 = ecranY(c, 0, YI), touche = c[1] < C.sas[C.ilot][1] + .02 && etat.zoom < .05 && etat.sas <= C.ilot / C.long + .02;
@@ -319,42 +336,49 @@ toile.addEventListener('webglcontextrestored', () => { decor.monter(); derniere 
 
 /* ---------- le parcours ---------- */
 /* longueurs en hauteurs d'écran ; petit écran : un à deux coups de pouce par étape */
-const DUREES = { grand: { reveil: .9, avance: 1.3, regarde: 1.5, approche: .5, nuance: .5, passage: 2, pose: .3, marche: 1.5, oeuvre: .8, glisse: 1.8, tarifs: .6, arret: .25 }, petit: { reveil: .55, avance: 1, regarde: 1, approche: .35, nuance: .35, passage: 1.4, pose: .25, marche: 1.1, oeuvre: .7, glisse: 1.2, tarifs: .4, arret: .1 } };
+const DUREES = { grand: { reveil: .9, avance: 1.2, regarde: .4, approche: .5, passage: 2.3, marche: 1.7, oeuvre: .5, glisse: 2.1, tarifs: .6, arret: .25 }, petit: { reveil: .55, avance: .9, regarde: .4, approche: .35, passage: 1.7, marche: 1.7, oeuvre: .5, glisse: 2, tarifs: .4, arret: .1 } };
+/* chaque étape part et arrive en douceur, mais sans jamais s'arrêter net entre deux : on marche, on ne fait pas des bonds */
+/* courbe de 0 à 1 qui part à la vitesse a et arrive à la vitesse b (1 = allure moyenne) : deux étapes qui se suivent ont la même vitesse à leur jonction */
+const RELIE = (a, b) => u => { const v = 1 - u; return u * u * (3 - 2 * u) + a * u * v * v - b * u * u * v; };
+const DOUX = u => .6 * u + .4 * (1 - Math.cos(Math.PI * u)) / 2;
 function parcours() {
   st?.kill(); tl?.kill(); Object.assign(etat, NEUF);
-  D = { ...DUREES[etroit ? 'petit' : 'grand'] }; if (etroit && !tel) Object.assign(D, { reveil: .8, avance: 1.1, regarde: 1.3, approche: .45, nuance: .45, passage: 1.8, pose: .3 }); D.oeuvre2 = tel ? D.oeuvre : D.oeuvre * 1.3;
-  $('#visite').style.height = 100 + 98 * (D.reveil + D.avance + D.regarde + D.approche + D.nuance + D.passage + D.pose + D.marche + D.oeuvre + D.oeuvre2 + 2 * D.glisse + D.tarifs) + 'vh';
+  D = { ...DUREES[etroit ? 'petit' : 'grand'] }; if (etroit && !tel) Object.assign(D, { reveil: .8, avance: 1.1, regarde: .4, approche: .45, passage: 2 }); if (C.ilot === C.palier) D.approche = .2; D.oeuvre2 = tel ? D.oeuvre : D.oeuvre * 1.3;
+  $('#visite').style.height = 100 + 98 * (D.reveil + D.avance + D.regarde + D.approche + D.passage + D.marche + D.oeuvre + D.oeuvre2 + 2 * D.glisse + D.tarifs) + 'vh';
   tl = gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: dessiner });
   st = ScrollTrigger.create({ trigger: '#visite', start: 'top top', end: 'bottom bottom', onToggle: s => { enSalle = s.isActive || s.progress < .5; dessiner(); } });
   const fin = C.cam.length - 1; let t = D.reveil; tl.addLabel('accueil', 0);
   tl.to(etat, { reveil: 1, duration: D.reveil }, 0).fromTo('.accroche', { autoAlpha: 1 }, { autoAlpha: 0, duration: D.reveil * .3 }, 0);
   const nS = C.long;      // palier : plage où la caméra ne bouge pas devant les quatre cadres ; puis l'îlot, même chose ; puis la galerie et l'œuvre 01
-  tl.to(etat, { sas: C.palier / nS, duration: D.avance, ease: 'sine.inOut' }, t); t += D.avance; D.palier = [t, t + D.regarde]; tl.addLabel('maquettes', t + D.regarde * .5); t += D.regarde;
-  tl.to(etat, { sas: C.ilot / nS, duration: D.approche, ease: 'sine.inOut' }, t); t += D.approche; D.ilot = [t, t + D.nuance]; tl.addLabel('ilot', t + D.nuance * .5); t += D.nuance;
-  tl.to(etat, { sas: 1, duration: D.passage, ease: 'sine.inOut' }, t); t += D.passage; tl.addLabel('vue', t + D.pose * .5); D.finPassage = t; t += D.pose;      // la salle de M&C entière se pose un instant
+  tl.to(etat, { sas: C.palier / nS, duration: D.avance, ease: DOUX }, t); t += D.avance; D.palier = [t, t + D.regarde]; tl.addLabel('maquettes', t + D.regarde * .5); t += D.regarde;
+  const mA = (C.ilot - C.palier) / nS / D.approche, mP = (1 - C.ilot / nS) / D.passage, mJ = .85 * Math.min(mA, mP);      // allures moyennes avant et après l'îlot, et celle de la jonction
+  tl.to(etat, { sas: C.ilot / nS, duration: D.approche, ease: RELIE(.3, mA ? mJ / mA : 0) }, t); t += D.approche; D.ilot = [t - .015, t + .015]; tl.addLabel('ilot', t);
+  tl.to(etat, { sas: 1, duration: D.passage, ease: RELIE(mJ / mP, .3) }, t); t += D.passage; tl.addLabel('vue', t); D.finPassage = t;      // on ralentit devant la salle de M&C entière, sans s'arrêter
   const oeuvre = (k, t, d = D.oeuvre) => { tl.to(etat, { ['film' + k]: 1, duration: d }, t).to(etat, { ['cartel' + k]: 1, duration: d * (tel ? .55 : .3), ease: 'power1.out' }, t - d * (tel ? .6 : .08)).to(etat, { ['cartel' + k]: 0, duration: d * .2 }, t + d * .82); };
-  tl.set(etat, { image: arret(0) }, 0).to(etat, { lien: 1, duration: D.marche, ease: 'sine.inOut' }, t); t += D.marche; tl.addLabel('oeuvres', t + D.oeuvre * .5); oeuvre(0, t); t += D.oeuvre;
-  tl.to(etat, { image: arret(1), duration: D.glisse }, t).to(etat, { nuit: 1, duration: D.glisse * .4 }, t + D.glisse * .42); t += D.glisse; tl.set(etat, { pierre: 1 }, t).addLabel('oeuvre2', t + D.oeuvre2 * .5); oeuvre(1, t, D.oeuvre2); t += D.oeuvre2;
-  tl.to(etat, { image: fin, duration: D.glisse }, t).to(etat, { nuit: 0, duration: D.glisse * .42 }, t + D.glisse * .22); t += D.glisse; tl.addLabel('tarifs', t + D.arret);
+  tl.set(etat, { image: arret(0) }, 0).to(etat, { lien: 1, duration: D.marche, ease: RELIE(tel ? .03 : .15, .1) }, t); t += D.marche; tl.addLabel('oeuvres', t + D.oeuvre * .5); oeuvre(0, t); t += D.oeuvre;
+  tl.to(etat, { image: arret(1), duration: D.glisse, ease: DOUX }, t).to(etat, { nuit: 1, duration: D.glisse * .4 }, t + D.glisse * .42); t += D.glisse; tl.set(etat, { pierre: 1 }, t).addLabel('oeuvre2', t + D.oeuvre2 * .5); oeuvre(1, t, D.oeuvre2); t += D.oeuvre2;
+  tl.to(etat, { image: fin, duration: D.glisse, ease: DOUX }, t).to(etat, { nuit: 0, duration: D.glisse * .42 }, t + D.glisse * .22); t += D.glisse; tl.addLabel('tarifs', t + D.arret);
   tl.to(etat, { mur: 1, duration: D.tarifs }, t);
 }
 
 /* ---------- défilement doux ---------- */
 let dernierElan = 0, dernierGeste = 0, perime = false, doigt = false, sens = 1, yAvant = 0, sortie = null, finir = false, ouverteT = 0;
-const lenis = calme || !window.Lenis ? null : new Lenis({ lerp: .12, wheelMultiplier: .9, syncTouch: false, virtualScroll: d => {
+const lenis = calme || !window.Lenis ? null : new Lenis({ lerp: .16, wheelMultiplier: 1, syncTouch: false, virtualScroll: d => {
   /* l'élan du trackpad déjà lancé AVANT le clic ne compte pas comme un geste ; tout nouveau geste, lui, compte dès son premier cran */
   if (d.event.type === 'wheel') { const t = performance.now(); if (t - dernierGeste > 120) perime = false; dernierGeste = t; if (perime && ouverte >= 0) { if (d.event.cancelable) d.event.preventDefault(); return false; } }
-  if (Math.abs(d.deltaY) > 0) { saut = false; sortir(Math.sign(d.deltaY)); }
+  if (Math.abs(d.deltaY) > 0) { saut = false; sens = Math.sign(d.deltaY); sortir(Math.sign(d.deltaY)); }
   /* un grand élan du trackpad ne doit pas faire sauter l'entrée : vitesse plafonnée jusqu'à l'œuvre 01 */
   if (d.event.type !== 'wheel' || d.event.ctrlKey || !D?.finPassage || scrollY > .98 * D.finPassage * innerHeight) return;
-  const t = performance.now(), max = Math.min(110, (t - dernierElan) * innerHeight * .0017); dernierElan = t; d.deltaY = Math.sign(d.deltaY) * Math.min(Math.abs(d.deltaY), max);
+  const t = performance.now(), max = Math.min(150, Math.max(8, (t - dernierElan) * innerHeight * .0024)); dernierElan = t; d.deltaY = max * Math.tanh(d.deltaY / max);
 } });
 if (lenis) { lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
 /* ---------- la vitesse de la visite ----------
    Le doigt donne une destination ; la caméra y va avec un amorti critique (départ et arrivée en douceur) et une vitesse de marche plafonnée.
    Un grand élan ne fait donc jamais sauter une salle, et un petit geste répond tout de suite. En cas de gros retard elle presse le pas. Même allure à 60 ou 120 images par seconde. */
-const ALLURE = { doigt: { lissage: .17, max: 1.15 }, souris: { lissage: .14, max: 1.7 } }, tactile = matchMedia('(pointer: coarse)');
+const ALLURE = { doigt: { lissage: .25, max: 1.5 }, souris: { lissage: .3, max: 1.9 } }, tactile = matchMedia('(pointer: coarse)');
 let lieu = 0, vitesse = 0, saut = false, suite = null;
+/* le grand pas de l'îlot à la galerie M&C couvre 14 mètres : on y marche moins vite qu'ailleurs, avec une entrée et une sortie progressives */
+const frein = () => { const a = D.ilot[1], b = D.finPassage; return mix(1, tel ? .42 : .5, lisse(borne((lieu - a + .25) / .3, 0, 1)) * (1 - lisse(borne((lieu - b + .2) / .3, 0, 1)))); };
 const cible = () => {
   const t = borne((scrollY - st.start) / Math.max(1, st.end - st.start), 0, 1) * tl.duration(); if (!sortie) return t;
   const { de, vers, fin } = sortie, q = (t - de) / (fin - de); if (q < -.02 || q >= 1) { sortie = null; return t; } return mix(vers, fin, Math.max(0, q));      // on sort d'un cadre : le reste du palier est sauté, puis la position rejoint celle de la page
@@ -370,9 +394,10 @@ function avancer(_, ms) {
   if (!tl || !st) return; reposer();
   const but = cible(), dt = Math.min(ms, 50) / 1000, a = ALLURE[tactile.matches ? 'doigt' : 'souris'], ecart = Math.abs(but - lieu);
   if (ecart < .0005 && Math.abs(vitesse) < .002) { if (lieu !== but) { lieu = but; tl.time(lieu); } vitesse = 0; if (!gsap.isTweening(etat) && !etat.zoom) fige(true); if (suite) { const f = suite; suite = null; f(); } return; }
+  if (suite && ouverte >= 0) { const [a0, b0] = ouverte === ILOT ? D.ilot : D.palier; if (but >= a0 && but <= b0 && lieu >= a0 && lieu <= b0) { const f = suite; suite = null; f(); } }      // déjà devant les cadres : on part dès le clic, sans attendre l'arrêt complet
   fige(false); if (calme) { lieu = but; vitesse = 0; }
   else {
-    const max = saut || scrollY > st.end ? 60 : a.max * (1 + .7 * Math.max(0, ecart - 1.4)), w = 2 / a.lissage, x = w * dt, k = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = borne(lieu - but, -max * a.lissage, max * a.lissage), v = (vitesse + w * d) * dt;
+    const max = saut || scrollY > st.end ? 60 : a.max * frein() * (1 + .35 * Math.max(0, ecart - 1.4)), w = 2 / a.lissage, x = w * dt, k = 1 / (1 + x + .48 * x * x + .235 * x * x * x), bout = max * a.lissage, d = bout * Math.tanh((lieu - but) / bout), v = (vitesse + w * d) * dt;
     let n = lieu - d + (d + v) * k; vitesse = (vitesse - w * v) * k; if ((but > lieu) === (n > but)) { n = but; vitesse = 0; } lieu = n;
   }
   tl.time(lieu); mesurerFluidite(ms);
@@ -405,8 +430,8 @@ function approcher(k) {
   if (ouverte >= 0 || etat.zoom > .02) return; ouverte = k; sortie = null; finir = false; perime = performance.now() - dernierGeste < 120; avantFocus = document.activeElement; const zone = k === ILOT ? D.ilot : D.palier, ici = cible(), y = place(k === ILOT ? 'ilot' : 'maquettes'), loin = ici < zone[0] || ici > zone[1];
   saut = true; const partir = () => {
     saut = false; if (ouverte !== k) return; ouverteT = cible(); vises = k; fige(false);
-    gsap.to(etat, { zoom: 1, foc: 1, duration: calme ? 0 : 1.7, ease: 'power2.inOut', overwrite: 'auto', onUpdate: dessiner, onComplete: dessiner });
-    fiches[k].inert = false; gsap.fromTo(fiches[k], { autoAlpha: 0, yPercent: tel ? 40 : -50, y: tel ? 0 : 26 }, { autoAlpha: 1, yPercent: tel ? 0 : -50, y: 0, duration: calme ? 0 : .7, delay: calme ? 0 : 1, ease: 'power3.out', overwrite: true, onComplete: () => fiches[k].querySelector('.retour').focus({ preventScroll: true }) });
+    gsap.to(etat, { zoom: 1, foc: 1, duration: calme ? 0 : 1.6, ease: 'sine.inOut', overwrite: 'auto', onUpdate: dessiner, onComplete: dessiner });
+    fiches[k].inert = false; gsap.fromTo(fiches[k], { autoAlpha: 0, yPercent: tel ? 40 : -50, y: tel ? 0 : 26 }, { autoAlpha: 1, yPercent: tel ? 0 : -50, y: 0, duration: calme ? 0 : .6, delay: calme ? 0 : tel ? 1.1 : 1.35, ease: 'power3.out', overwrite: true, onComplete: () => fiches[k].querySelector('.retour').focus({ preventScroll: true }) });
   };
   if (!loin) suite = partir; else if (lenis) lenis.scrollTo(y, { duration: .8, force: true, onComplete: () => { suite = partir; } }); else { scrollTo(0, y); suite = partir; }
 }
@@ -423,7 +448,7 @@ function fermer(vite, duree = 1.2) {
   if (ouverte < 0) return; const k = ouverte; ouverte = -1; suite = null; fiches[k].inert = true;
   gsap.to(fiches[k], { autoAlpha: 0, duration: .25, delay: 0, overwrite: true });
   if (vite) { gsap.killTweensOf(etat, 'zoom,foc'); etat.zoom = etat.foc = 0; lenis?.start(); dessiner(); return; }
-  fige(false); gsap.to(etat, { zoom: 0, foc: 0, duration: calme ? 0 : duree, ease: duree < 1 ? 'sine.inOut' : 'power2.inOut', overwrite: 'auto', onUpdate: dessiner, onComplete: () => { lenis?.start(); dessiner(); avantFocus?.focus?.({ preventScroll: true }); } });
+  fige(false); gsap.to(etat, { zoom: 0, foc: 0, duration: calme ? 0 : duree, ease: 'sine.inOut', overwrite: 'auto', onUpdate: dessiner, onComplete: () => { lenis?.start(); dessiner(); avantFocus?.focus?.({ preventScroll: true }); } });
 }
 $$('[data-cible]').forEach(b => {
   const k = +b.dataset.cible, eclairer = v => () => { if (ouverte >= 0) return; if (v) vises = k; gsap.to(etat, { foc: v, duration: .45, ease: 'power2.out', overwrite: 'auto', onUpdate: dessiner }); };
@@ -471,12 +496,17 @@ $('#formulaire').addEventListener('submit', e => {
 
 /* ---------- démarrage, et passage ordinateur / téléphone ---------- */
 const format = matchMedia('(max-aspect-ratio: 85/100)'), petit = matchMedia('(max-width: 1023px)');
+let retour = null;
+const revenir = () => { if (!retour) return; ScrollTrigger.refresh(); const y = st.start + (st.end - st.start) * tl.labels[retour] / tl.duration(); saut = true; lenis ? (lenis.resize(), lenis.scrollTo(y, { immediate: true, force: true })) : scrollTo(0, y); };      // la barre de Safari bouge encore après la rotation : on se recale
+['touchstart', 'wheel', 'keydown'].forEach(e => addEventListener(e, () => { retour = null; }, { passive: true }));
 function installer() {
+  const ici = tl && lieu > 0 && enSalle ? Object.entries(tl.labels).reduce((m, x) => Math.abs(x[1] - lieu) < Math.abs(m[1] - lieu) ? x : m)[0] : null;      // téléphone tourné : on retrouve la même salle
   fermer(true); tel = format.matches; etroit = petit.matches; const f = tel ? 'tel' : 'ordi';
   C = window.CAMERAS[!tel && etroit ? 'etroit' : f];
   decor?.placer(f);
   etat.image = 0; charger('marche-' + (tel ? 'mobile' : etroit ? 'etroit' : f), Math.floor((C.cam.length - 1) / C.pas) + 1); oeuvres.forEach(o => [o.cartel, o.papier, o.mur].forEach(e => e.removeAttribute('style'))); derniere = '';
   placerArrets(); parcours(); mesurer(); ScrollTrigger.refresh(); lieu = -1;
+  if (ici) { retour = ici; revenir(); [350, 900, 1500].forEach(t => setTimeout(revenir, t)); setTimeout(() => { retour = null; }, 1600); }
 }
 let largeur = innerWidth;
 addEventListener('resize', () => { if (C && (innerWidth !== largeur || !tel)) { largeur = innerWidth; fermer(true); const avant = arrets.join() + [C.palier, C.ilot]; placerArrets(); if (arrets.join() + [C.palier, C.ilot] !== avant) { parcours(); ScrollTrigger.refresh(); lieu = -1; } mesurer(); } });

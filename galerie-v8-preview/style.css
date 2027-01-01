@@ -117,11 +117,10 @@ footer{position:relative;z-index:2;background:var(--mur);display:flex;justify-co
 @media(max-aspect-ratio:85/100){
   .barre{top:10px;gap:clamp(13px,4vw,30px);padding:0 14px;font-size:15.5px}.grand{display:none}
   .accroche{bottom:calc(100lvh - 100svh + 3svh)}h1{font-size:min(10.6vw,5.9svh)}.accroche p{margin-top:.8em;text-wrap:balance}
-  .cartel{inset:auto 0 0;width:auto;transform:none;overflow:clip;padding:0 12px calc(100lvh - 100svh + 12px)}
-  .papier,.bois .papier{padding:13px 18px 12px}.cartel .papier{outline:1px solid rgba(154,123,79,.5);outline-offset:-6px;box-shadow:none}.cartel dl{display:flex;flex-wrap:wrap;gap:0 16px;padding:.5em 0 .1em;margin-top:.5em;font-size:14.5px}.cartel dl div{display:flex;gap:.4em}
+  .cartel{inset:auto 0 0;width:auto;transform:none;overflow:clip;padding:0 16px calc(100lvh - 100svh + 14px)}
+  .papier,.bois .papier{padding:13px 18px 12px}.cartel .papier{max-width:330px;margin-inline:auto;padding:14px 20px 12px;box-shadow:none}.cartel dl,.cartel .texte{display:none}
   .salle-num{float:right;border:0;padding:0;margin:0;font-size:15px}
   .cartel h2{font-size:32px;margin:0 0 .12em}.cartel .quoi{font-size:16px;line-height:1.3}
-  .cartel .texte{font-size:16.5px;line-height:1.35;margin:.45em 0 .2em}
   .papier.fiche{inset:auto 0 0;transform:none;border-radius:0;box-shadow:inset 0 1px 0 rgba(154,123,79,.6);padding:20px var(--bord) calc(100lvh - 100svh + 18px)}.fiche h2{font-size:32px}.fiche .texte{font-size:16.5px;line-height:1.35;margin:.45em 0 .7em}.teintes{gap:8px;margin:.5em 0 .8em}.teintes i{height:38px}
   .choix{gap:4px 20px;padding-inline:18px}.choix span{display:none}.plaque{font-size:14px}.plaque b{display:inline}
   .contact{padding:128px 16px 112px}.carte{grid-template-columns:1fr;padding:clamp(44px,8vw,72px) clamp(28px,7vw,64px) clamp(52px,9vw,80px)}.contact h2{font-size:min(10vw,64px)}
@@ -129,7 +128,8 @@ footer{position:relative;z-index:2;background:var(--mur);display:flex;justify-co
 @media(max-aspect-ratio:85/100) and (max-width:480px){.ecriteau{white-space:normal;width:104px;padding:8px 10px}.ecriteau b{font-size:17px}form{grid-template-columns:1fr}}
 @media(orientation:landscape) and (max-height:620px){.cartel .texte{font-size:16px;line-height:1.3;margin:.5em 0 .3em}.papier{padding-block:16px}.salle-num{padding-bottom:.35em;margin-bottom:.5em}}
 @media(max-width:759px){.deux{grid-template-columns:1fr;gap:30px}.deux .choisie{order:-1}}
-@media(max-height:480px) and (min-aspect-ratio:1/1){.plaque{font-size:12px}}
+/* téléphone couché : menu plus bas de forme, et seules les légendes qui portent un prix restent (les deux autres cadres disent déjà leur nom) */
+@media(max-height:480px) and (min-aspect-ratio:1/1){.barre{top:8px}.choix{bottom:20px}.barre a{padding:8px 0 7px;background-position:0 calc(100% - 5px)}.plaque{font-size:13px}.plaque:not(:has(b)){display:none}.papier{padding:12px 20px}.cartel .texte{display:none}.papier.fiche{padding:12px 18px}.fiche h2{font-size:25px}.fiche .texte{font-size:15px;line-height:1.3;margin:.4em 0 .5em}.fiche .actions{gap:4px 18px}.teintes{display:none}}
 @media(max-width:350px){.barre{gap:11px;padding:0 11px}.plaque{font-size:12.5px}}
 @media(max-height:620px){.cartel dl{display:none}}
 /* petit téléphone : le cadre passe avant le texte du cartel */
